@@ -14,10 +14,23 @@ const accents = [
 ];
 
 const schemes = [
-  { name: 'Light', className: light },
-  { name: 'Dark', className: dark },
-  { name: 'System', className: '' },
+  { name: 'Light', value: 'light', className: light },
+  { name: 'Dark', value: 'dark', className: dark },
+  { name: 'System', value: undefined, className: '' },
 ];
+
+// index.html applies the saved choice before first paint, so the two read
+// the same key and shape.
+const key = 'hacker-ui:theme';
+type Saved = { scheme?: string; accent?: string };
+
+function load(): Saved {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '{}');
+  } catch {
+    return {};
+  }
+}
 
 const strip = css`
   display: flex;
@@ -103,15 +116,24 @@ const segments = css`
 
 /** Sets the tint and the color scheme on `<html>`, so they theme the whole page. */
 export function ThemeStrip() {
-  const [accent, setAccent] = useState<string>();
-  const [custom, setCustom] = useState('#2f6f73');
-  const [scheme, setScheme] = useState('');
+  const [saved] = useState(load);
+  const [accent, setAccent] = useState(saved.accent);
+  const [scheme, setScheme] = useState(saved.scheme);
+  const [custom, setCustom] = useState(
+    saved.accent && !accents.some(({ color }) => color === saved.accent) ? saved.accent : '#2f6f73',
+  );
 
   useEffect(() => {
     const html = document.documentElement;
-    html.className = [scheme, accent && tint].filter(Boolean).join(' ');
+    const forced = schemes.find(({ value }) => value === scheme)?.className;
+    html.className = [forced, accent && tint].filter(Boolean).join(' ');
     if (accent) html.style.setProperty('--tint', accent);
     else html.style.removeProperty('--tint');
+    try {
+      localStorage.setItem(key, JSON.stringify({ scheme, accent }));
+    } catch {
+      // Without storage the choice lasts until the page closes.
+    }
   }, [accent, scheme]);
 
   return (
@@ -152,13 +174,13 @@ export function ThemeStrip() {
       <fieldset className={group}>
         <legend className={legend}>Scheme</legend>
         <div className={segments}>
-          {schemes.map(({ name, className }) => (
+          {schemes.map(({ name, value }) => (
             <Button
               key={name}
-              variant={scheme === className ? 'filled' : 'ghost'}
+              variant={scheme === value ? 'filled' : 'ghost'}
               size="sm"
-              aria-pressed={scheme === className}
-              onClick={() => setScheme(className)}
+              aria-pressed={scheme === value}
+              onClick={() => setScheme(value)}
             >
               {name}
             </Button>
