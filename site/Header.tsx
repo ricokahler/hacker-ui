@@ -82,6 +82,7 @@ const facts = css`
   }
 `;
 
+const { components, css: cssBytes, js } = __FACTS__;
 const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 
 export function Header() {
@@ -99,13 +100,13 @@ export function Header() {
         <p className={promise}>A design system that blends in and looks good, because its brand is no brand.</p>
         <ul className={`${label} ${facts}`} aria-label="Measured from this build">
           <li>
-            <b>{__FACTS__.components}</b>components
+            <b>{components}</b>components
           </li>
           <li>
-            <b>{kB(__FACTS__.css)}</b>of CSS, gzipped
+            <b>{kB(cssBytes)}</b>of CSS, gzipped
           </li>
           <li>
-            <b>{kB(__FACTS__.js)}</b>of JS, all React wrappers; behavior needs none
+            <b>{kB(js)}</b>of JS, gzipped; behavior needs none
           </li>
         </ul>
       </div>
