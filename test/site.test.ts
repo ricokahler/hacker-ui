@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, test } from 'node:test';
 import { measureText } from './contrast.ts';
-import { openSite, sectionIds, setTint, type Scheme } from './browser.ts';
+import { clickButton, forceStates, openSite, sectionIds, setTint, type Scheme } from './browser.ts';
 
 const site = await openSite();
 after(() => site.close());
@@ -45,20 +45,90 @@ describe('every component renders', () => {
 });
 
 describe('text on buttons, chips and links is readable under any tint', () => {
+  const measured = ':is(#button, #chip, #anchor) [data-demo] *';
+  const states = [[], ['hover'], ['hover', 'active']];
+
   for (const scheme of schemes) {
-    test(scheme, async () => {
-      const page = await site.page(1280, 800, scheme);
-      const failures = [];
-      for (const tint of tints) {
-        await setTint(page, tint);
-        const measured = await page.evaluate(measureText, ':is(#button, #chip, #anchor) [data-demo] *');
-        assert.ok(measured.length > 20, 'too few elements measured');
-        failures.push(...measured.filter(({ ratio }) => ratio < 4.5).map((result) => ({ tint, ...result })));
+    for (const state of states) {
+      test(`${scheme}, ${state.at(-1) ?? 'at rest'}`, async () => {
+        const page = await site.page(1280, 800, scheme);
+        await forceStates(await page.createCDPSession(), ':is(#button, #chip, #anchor) [data-demo] :is(button, a)', state);
+        const failures = [];
+        for (const tint of tints) {
+          await setTint(page, tint);
+          const results = await page.evaluate(measureText, measured);
+          assert.ok(results.length > 20, 'too few elements measured');
+          failures.push(...results.filter(({ ratio }) => ratio < 4.5).map((result) => ({ tint, ...result })));
+        }
+        assert.deepEqual(failures, []);
+        await page.close();
+      });
+    }
+  }
+});
+
+describe('layers combine in any nesting', () => {
+  for (const [name, color, rgb] of [
+    ['tomato', 'tomato', 'rgb(255, 99, 71)'],
+    ['yellow', '#ffff00', 'rgb(255, 255, 0)'],
+  ]) {
+    test(`a ${name} tint and the dark scheme`, async () => {
+      const page = await site.page(1280, 800, 'light');
+      // The real class strings: a filled button's, and `dark` as the scheme switch applies it.
+      const filled = await page.$eval('#button [data-demo] button', (button) => button.className);
+      await clickButton(page, 'Dark');
+      await page.waitForFunction(() => document.documentElement.classList.contains('hui-dark'));
+      const dark = await page.evaluate(() => document.documentElement.className);
+      await clickButton(page, 'System');
+      await page.waitForFunction(() => !document.documentElement.classList.contains('hui-dark'));
+
+      const tinted = `class="hui-tint" style="--tint: ${color}"`;
+      const cases = {
+        'tint outside, dark inside': `<div ${tinted}><div class="${dark}" data-panel><button class="${filled}">Save</button><p>Text</p></div></div>`,
+        'dark outside, tint inside': `<div class="${dark}" data-panel><div ${tinted}><button class="${filled}">Save</button><p>Text</p></div></div>`,
+        'both on one element': `<div class="${dark} hui-tint" style="--tint: ${color}" data-panel><button class="${filled}">Save</button><p>Text</p></div>`,
+      };
+      for (const [nesting, html] of Object.entries(cases)) {
+        await page.evaluate((html) => {
+          document.querySelector('[data-nesting]')?.remove();
+          document.body.insertAdjacentHTML('afterbegin', `<div data-nesting>${html}</div>`);
+        }, html);
+        const colors = await page.evaluate(() => ({
+          button: getComputedStyle(document.querySelector('[data-nesting] button')!).backgroundColor,
+          panel: getComputedStyle(document.querySelector('[data-panel]')!).backgroundColor,
+        }));
+        assert.deepEqual(colors, { button: rgb, panel: 'rgb(18, 18, 20)' }, nesting);
+        const low = (await page.evaluate(measureText, '[data-nesting] *')).filter(({ ratio }) => ratio < 4.5);
+        assert.deepEqual(low, [], nesting);
       }
-      assert.deepEqual(failures, []);
       await page.close();
     });
   }
+});
+
+test('the site remembers the scheme and the accent, before first paint', async () => {
+  const page = await site.page(1280, 800, 'light');
+  await clickButton(page, 'Dark');
+  await page.click('button[aria-label="Tomato"]');
+  await page.waitForFunction(() => document.documentElement.classList.contains('hui-tint'));
+  // Record <html> as it is when <body> starts, before any module has run.
+  await page.evaluateOnNewDocument(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.body) return;
+      Object.assign(window, { early: document.documentElement.outerHTML.slice(0, 200) });
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload({ waitUntil: 'networkidle0' });
+  const early = await page.evaluate(() => (window as unknown as { early: string }).early);
+  assert.match(early, /class="hui-dark hui-tint" style="--tint: tomato;"/);
+  const after = await page.evaluate(() => ({
+    background: getComputedStyle(document.body).backgroundColor,
+    dark: document.querySelector('button[aria-pressed="true"]:not([aria-label])')?.textContent,
+    tomato: document.querySelector('button[aria-label="Tomato"]')!.getAttribute('aria-pressed'),
+  }));
+  assert.deepEqual(after, { background: 'rgb(18, 18, 20)', dark: 'Dark', tomato: 'true' });
+  await page.close();
 });
 
 describe('keyboard', () => {
