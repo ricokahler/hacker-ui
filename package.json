@@ -26,7 +26,6 @@
   ],
   "packageManager": "pnpm@10.16.1",
   "scripts": {
-    "setup": "scripts/setup-flair.sh",
     "dev": "vite",
     "typecheck": "tsc",
     "build": "tsc -p .flair/packages/flair/tsconfig.build.json && tsc -p tsconfig.build.json && vite build",
