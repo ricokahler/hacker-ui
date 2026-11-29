@@ -12,10 +12,9 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["node", "vite/client"],
-    // Flair 1.0 is not on npm yet: scripts/setup-flair.sh puts its source in
-    // .flair. The site and the package build resolve the same paths.
+    // The site uses HackerUI by its package name. TypeScript, Vite and
+    // Flair's compiler all read these paths.
     "paths": {
-      "flair": ["./.flair/packages/flair/src/index.ts"],
       "hacker-ui": ["./src/index.ts"],
       "hacker-ui/react": ["./src/react/index.ts"]
     }

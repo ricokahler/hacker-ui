@@ -28,11 +28,13 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc",
-    "build": "tsc -p .flair/packages/flair/tsconfig.build.json && tsc -p tsconfig.build.json && vite build",
+    "check": "flair check",
+    "build": "tsc -p tsconfig.build.json && vite build",
     "test": "node --test test/*.test.ts",
     "shots": "node test/shots.ts"
   },
   "peerDependencies": {
+    "flair": "^1.0.0-alpha.0",
     "react": ">=19"
   },
   "peerDependenciesMeta": {
@@ -44,6 +46,7 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "flair": "link:.flair/packages/flair",
     "puppeteer-core": "^25.19.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
