@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    // Node runs the tests from source, which needs .ts in import paths.
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": ["node", "vite/client"],
+    // Flair 1.0 is not on npm yet: scripts/setup-flair.sh puts its source in
+    // .flair. The site and the package build resolve the same paths.
+    "paths": {
+      "flair": ["./.flair/packages/flair/src/index.ts"],
+      "hacker-ui": ["./src/index.ts"],
+      "hacker-ui/react": ["./src/react/index.ts"]
+    }
+  },
+  "include": ["src", "site", "test", "vite.config.ts"]
+}

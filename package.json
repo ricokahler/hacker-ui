@@ -1,0 +1,54 @@
+{
+  "name": "hacker-ui",
+  "version": "1.0.0-alpha.0",
+  "description": "A design system that blends in and looks good. Its brand is no brand.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricokahler/hacker-ui.git"
+  },
+  "homepage": "https://hacker-ui.com",
+  "type": "module",
+  "sideEffects": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "llms.txt"
+  ],
+  "packageManager": "pnpm@10.16.1",
+  "scripts": {
+    "setup": "scripts/setup-flair.sh",
+    "dev": "vite",
+    "typecheck": "tsc",
+    "build": "tsc -p .flair/packages/flair/tsconfig.build.json && tsc -p tsconfig.build.json && vite build",
+    "test": "node --test test/*.test.ts",
+    "shots": "node test/shots.ts"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "puppeteer-core": "^25.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

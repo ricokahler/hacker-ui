@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": [],
+    // Built declarations, so Flair's source stays out of this program.
+    "paths": { "flair": ["./.flair/packages/flair/dist/index.d.ts"] }
+  },
+  "include": ["src"]
+}
