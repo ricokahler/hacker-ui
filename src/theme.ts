@@ -13,7 +13,10 @@ export const t = theme({
 
     // The ink is the default accent, so a page without a tint is monochrome.
     accent: '{color.text}',
-    onAccent: 'contrast-color({color.accent})',
+    // The WCAG pick between white and black: white when the accent's
+    // luminance is below 0.1791, where both give the same contrast.
+    onAccent:
+      'color(from {color.accent} srgb-linear clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))',
     // Clamping lightness keeps any accent readable as text on the surface:
     // dark enough on light, light enough on dark.
     accentText:
@@ -65,8 +68,9 @@ export const t = theme({
   duration: '120ms',
 });
 
-// A scheme layer only changes the tokens, so each one also paints the
-// element it is on: a dark aside in a light page needs its own background.
+// A layer changes tokens, not properties, so each scheme layer comes with a
+// block that paints its element: a dark panel in a light page needs its own
+// background and text color.
 const paint = css`
   background: ${t.color.surface};
   color: ${t.color.text};
@@ -75,7 +79,6 @@ const paint = css`
 export const dark = `${t.layer('hui-dark', { colorScheme: 'dark' })} ${paint}`;
 export const light = `${t.layer('hui-light', { colorScheme: 'light' })} ${paint}`;
 
-// Declared after the scheme layers, so on one element the tint wins.
 /** Points the accent at `--tint`, so every accent token follows a run-time color. */
 export const tint = t.layer('hui-tint', { color: { accent: 'var(--tint)' } });
 
