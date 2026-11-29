@@ -20,5 +20,5 @@
       "hacker-ui/react": ["./src/react/index.ts"]
     }
   },
-  "include": ["src", "site", "test", "vite.config.ts"]
+  "include": ["src", "site", "test", "scripts", "vite.config.ts"]
 }
