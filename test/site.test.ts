@@ -31,15 +31,25 @@ describe('every component renders', () => {
     }
   }
 
-  test('the page makes no request to another origin', async () => {
+  test('the page loads without errors or requests to another origin', async () => {
     const page = await site.page(1280, 800, 'light');
     const requests: string[] = [];
+    const errors: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     await page.reload({ waitUntil: 'networkidle0' });
+    assert.deepEqual(errors, []);
     assert.deepEqual(
       requests.filter((url) => !url.startsWith(site.url) && !url.startsWith('data:')),
       [],
     );
+    // Compiled: the stylesheet is a file, and Flair's runtime is not on the page.
+    const sheets = await page.evaluate(() => ({
+      linked: document.querySelectorAll('link[rel="stylesheet"]').length,
+      runtime: document.querySelectorAll('style[data-flair]').length,
+    }));
+    assert.deepEqual(sheets, { linked: 1, runtime: 0 });
     await page.close();
   });
 });

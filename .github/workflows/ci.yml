@@ -18,6 +18,7 @@ jobs:
       - run: scripts/setup-flair.sh
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm check
       - run: pnpm build
       - run: pnpm test
         env:
