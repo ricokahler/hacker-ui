@@ -16,8 +16,16 @@ it: `modal.header` is `<Modal.Header>`. Every React component renders its
 native element, takes the element's props, appends `className` last, passes
 `ref` through, and takes `color` (see Color).
 
-HackerUI needs Flair 1.0 (https://github.com/ricokahler/flair) to turn its
-blocks into a stylesheet. Neither is on npm yet.
+HackerUI ships its Flair blocks, and the app's Flair build
+(https://github.com/ricokahler/flair) compiles them with the app's own into
+one stylesheet. Set up Flair for the build tool, then name HackerUI as a
+library in the app's `package.json`:
+
+```json
+{ "flair": { "libs": ["hacker-ui"] } }
+```
+
+Neither package is on npm yet.
 
 ## Color
 

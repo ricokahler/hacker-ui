@@ -24,6 +24,8 @@ const root = css`
   }
 `;
 
+const libs = `{ "flair": { "libs": ["hacker-ui"] } }`;
+
 const anyFramework = `import { button } from 'hacker-ui';
 
 <button class={button({ variant: 'ghost', size: 'sm' })}>Cancel</button>`;
@@ -46,7 +48,12 @@ export function Install() {
         npm yet either. Once both are published:
       </p>
       <Code>npm install hacker-ui flair</Code>
-      <p>Add the Flair plugin for your build tool as Flair’s setup describes. Then use a class string in any framework:</p>
+      <p>
+        Flair compiles HackerUI’s styles and yours into one stylesheet. Set up Flair for your build tool, then name
+        HackerUI as a library in <code>package.json</code>:
+      </p>
+      <Code>{libs}</Code>
+      <p>Then use a class string in any framework:</p>
       <Code>{anyFramework}</Code>
       <p>Or the typed React components:</p>
       <Code>{react}</Code>

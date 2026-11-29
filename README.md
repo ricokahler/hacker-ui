@@ -22,6 +22,16 @@ import { Button } from 'hacker-ui/react';
 
 Button, Anchor, Field with Label and HelperText, TextInput, TextArea, Select, Checkbox, Radio, Switch, Chip, List, Table, Modal, Drawer, Menu and Tooltip. [llms.txt](llms.txt) shows each one with its options and an example.
 
+## Use
+
+HackerUI ships its Flair blocks, and your app's Flair build compiles them with your own into one stylesheet. Set up Flair for your build tool (its plugin, and `@import "flair";` in your CSS entry), then name HackerUI as a library in your `package.json`:
+
+```json
+{ "flair": { "libs": ["hacker-ui"] } }
+```
+
+HackerUI's styles come before yours, so a class you pass to a component wins.
+
 ## Status
 
 1.0 is in development and not on npm yet. It is built on Flair 1.0, which is in development too.
@@ -29,9 +39,10 @@ Button, Anchor, Field with Label and HelperText, TextInput, TextArea, Select, Ch
 ## Develop
 
 ```sh
-scripts/setup-flair.sh   # Flair's source at a pinned commit, in .flair
+scripts/setup-flair.sh   # builds Flair at a pinned commit in .flair; needs Rust
 pnpm install
 pnpm dev                 # the site
+pnpm check               # flair check: tokens, raw colors, contrast
 pnpm build               # the package and the site
 pnpm test                # browser checks; CHROME_PATH picks the browser
 pnpm shots               # screenshots into shots/
