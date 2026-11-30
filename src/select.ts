@@ -1,0 +1,23 @@
+import { css } from 'flair';
+import { input, inputSizes } from './input.js';
+import { t } from './theme.js';
+
+// Two half squares make the caret, so it follows the text color.
+const caret = css`
+  appearance: none;
+  padding-right: ${t.space[8]};
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 17px center,
+    right 12px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+`;
+
+export type SelectOptions = { size?: keyof typeof inputSizes };
+
+/** For `<select>`. */
+export const select = ({ size = 'md' }: SelectOptions = {}) => `${input} ${inputSizes[size]} ${caret}`;

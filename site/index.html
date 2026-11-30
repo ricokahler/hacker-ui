@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="HackerUI is a design system that blends in and looks good. Its brand is no brand." />
+    <link rel="icon" href="data:," />
+    <title>HackerUI</title>
+    <script>
+      // The theme strip's saved choice (ThemeStrip.tsx), applied before first
+      // paint. The meta tag sets the page's scheme before any CSS has loaded.
+      try {
+        var saved = JSON.parse(localStorage.getItem('hacker-ui:theme') || '{}');
+        var html = document.documentElement;
+        if (saved.scheme) {
+          html.classList.add('hui-' + saved.scheme);
+          document.querySelector('meta[name="color-scheme"]').content = saved.scheme;
+        }
+        if (saved.accent) {
+          html.classList.add('hui-tint');
+          html.style.setProperty('--tint', saved.accent);
+        }
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+# hacker-ui.com: Flair built at the pinned commit (the build image has rustup), then the package and the site.
+[build]
+  command = "scripts/setup-flair.sh && pnpm install --frozen-lockfile && pnpm build"
+  publish = "site/dist"
+
+[build.environment]
+  NODE_VERSION = "22"

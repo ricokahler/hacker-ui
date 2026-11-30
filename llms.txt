@@ -1,0 +1,232 @@
+# HackerUI
+
+HackerUI is a design system made of class strings. Each component is a few
+Flair style blocks for native HTML elements. Behavior comes from the platform:
+`<dialog>`, the popover API, native inputs. There are two entries:
+
+```ts
+import { button, t, tint } from 'hacker-ui';   // class strings, any framework
+import { Button } from 'hacker-ui/react';      // typed React components
+```
+
+A component with options is a function that returns a class string. A
+component without options is a class string. A component with parts is an
+object of class strings (`modal.root`, `modal.header`). The React entry mirrors
+it: `modal.header` is `<Modal.Header>`. Every React component renders its
+native element, takes the element's props, appends `className` last, passes
+`ref` through, and takes `color` (see Color).
+
+HackerUI ships its Flair blocks, and the app's Flair build
+(https://github.com/ricokahler/flair) compiles them with the app's own into
+one stylesheet. Set up Flair for the build tool, then name HackerUI as a
+library in the app's `package.json`:
+
+```json
+{ "flair": { "libs": ["hacker-ui"] } }
+```
+
+Neither package is on npm yet.
+
+## Color
+
+The page is monochrome: the accent is the ink. Give part of a page another
+accent with the tint class and the `--tint` variable, or `color` in React.
+Any CSS color works, including tokens; text stays readable in both schemes.
+
+```tsx
+<section class={tint} style="--tint: tomato">...</section>
+<Button variant="filled" color="tomato">Save</Button>
+<Button variant="filled" color={t.color.danger}>Delete</Button>
+```
+
+Colors in your own Flair blocks come from `t`: `t.color.surface`, `raised`,
+`sunken`, `line`, `lineStrong`, `text`, `muted`, `accent`, `onAccent` (text on
+a filled accent), `accentText` (the accent as readable text), `accentSoft`,
+`accentSoftActive`, `accentHover`, `accentActive`, `danger`, `warning`,
+`success`, `info`, `scrim`. Also `t.font.sans`, `t.font.mono`, `t.font.label`
+(small mono caps, with `letter-spacing: t.tracking` and uppercase),
+`t.type.label|small|body|title|heading|display`, `t.leading.tight|body`,
+`t.space[1|2|3|4|5|6|8|10|12|16]` (4px steps), `t.control.sm|md|lg` (28, 36,
+44px), `t.radius`, `t.duration`.
+
+## Color scheme
+
+It follows the system. To force one, put `dark` or `light` on `<html>` or on
+any element; it sets the scheme and paints that element.
+
+```tsx
+<aside class={dark}>...</aside>
+```
+
+## Button
+
+`button({ variant, size, icon })` for `<button>` or `<a>`.
+variant: `'filled' | 'outlined' | 'ghost'` (default `'outlined'`).
+size: `'sm' | 'md' | 'lg'` (default `'md'`). icon: `true` makes it square;
+give it an `aria-label`.
+
+```tsx
+<Button variant="filled">Deploy</Button>
+<a class={button({ variant: 'ghost' })} href="/docs">Docs</a>
+<Button variant="ghost" icon aria-label="Settings"><SettingsIcon /></Button>
+```
+
+## Anchor
+
+`anchor` for a text link.
+
+```tsx
+<Anchor href="/docs">Read the docs</Anchor>
+```
+
+## Field
+
+`field.root` (`<div>`), `field.label` (`<label>`), `field.helperText` (`<p>`).
+The helper text shows the error when the control is invalid: after native
+validation fails, or with `aria-invalid="true"`.
+
+```tsx
+<Field>
+  <Field.Label htmlFor="name">Project name</Field.Label>
+  <TextInput id="name" aria-describedby="name-help" />
+  <Field.HelperText id="name-help">Lowercase letters and dashes.</Field.HelperText>
+</Field>
+```
+
+## TextInput
+
+`textInput({ size })` for `<input>` of any text type. size: `'sm' | 'md' |
+'lg'`, the button heights.
+
+```tsx
+<TextInput type="search" placeholder="Search" aria-label="Search" />
+```
+
+## TextArea
+
+`textArea` for `<textarea>`. It grows with its content where `field-sizing` is
+supported; elsewhere it is a fixed textarea the user can resize.
+
+```tsx
+<TextArea aria-label="Notes" />
+```
+
+## Select
+
+`select({ size })` for a native `<select>`.
+
+```tsx
+<Select aria-label="Region"><option>Frankfurt</option><option>Tokyo</option></Select>
+```
+
+## Checkbox, Radio, Switch
+
+`checkbox` for `<input type="checkbox">`; with `role="switch"` it draws a
+switch. `radio` for `<input type="radio">`. Inside a `<label>` they line up
+with the text. React: `<Checkbox>`, `<Radio>`, `<Switch>` (a checkbox with
+`role="switch"`).
+
+```tsx
+<label><Checkbox defaultChecked /> Email me</label>
+<label><Radio name="plan" value="pro" /> Pro</label>
+<label><Switch /> Deploy on push</label>
+<input type="checkbox" role="switch" class={checkbox} />
+```
+
+## Chip
+
+`chip.root` on `<span>`, or on `<button>`/`<a>` to make it clickable
+(`aria-pressed="true"` fills it). `chip.remove` is a `<button>` inside the
+chip; give it an `aria-label`.
+
+```tsx
+<Chip color={t.color.success}>Passing</Chip>
+<button class={chip.root} aria-pressed="true">Open</button>
+<Chip>css<Chip.Remove aria-label="Remove css" onClick={remove} /></Chip>
+```
+
+## List
+
+`list.root` (`<ul>`), `list.row` (`<li>`, or an `<a>`/`<button>` inside a
+plain `<li>` for a clickable row), `list.main` (the part that takes the free
+space; a `<small>` inside is the second line). Anything before or after
+`main` is leading or trailing content. `aria-current` marks the selected row.
+
+```tsx
+<List>
+  <List.Row><FileIcon /><List.Main>README.md<small>Edited today</small></List.Main><Chip>New</Chip></List.Row>
+  <li><a class={list.row} href="/settings"><span class={list.main}>Settings</span></a></li>
+</List>
+```
+
+## Table
+
+`table({ striped })` for a `<div>` around a native `<table>`: it styles the
+table and scrolls sideways when the table is too wide. React: the children go
+in the `<table>`.
+
+```tsx
+<Table striped>
+  <thead><tr><th>Package</th><th>Size</th></tr></thead>
+  <tbody><tr><td>hacker-ui</td><td>9.8 kB</td></tr></tbody>
+</Table>
+```
+
+## Modal and Drawer
+
+`modal.root` for `<dialog>`, with `modal.header` (holds the heading and an
+optional close button), `modal.body`, `modal.footer` (actions, at the end).
+`drawer` has the same parts and slides in from the side. Open with
+`showModal()` or `command="show-modal"`, close with Escape, `close()` or
+`command="close"`. The platform traps focus and returns it. React: `open`
+shows it as a modal; update it in `onClose`, which also fires on Escape.
+
+```tsx
+<Modal open={open} onClose={() => setOpen(false)} aria-labelledby="title">
+  <Modal.Header><h2 id="title">Delete project?</h2></Modal.Header>
+  <Modal.Body><p>You cannot undo it.</p></Modal.Body>
+  <Modal.Footer><Button onClick={() => setOpen(false)}>Cancel</Button></Modal.Footer>
+</Modal>
+
+<button class={button()} command="show-modal" commandfor="help">Help</button>
+<dialog id="help" class={drawer.root}>...</dialog>
+```
+
+## Menu
+
+`menu.root` holds the `<button popovertarget="id">` and `menu.list`
+(`<div popover id="id">`); each `menu.item` is a `<button>` or `<a>`, and a
+`<kbd>` in an item is its shortcut. Tab moves through the items; Escape or a
+click outside closes it. React `Menu.Item` closes the menu after `onClick`;
+elsewhere add `popovertarget="id" popovertargetaction="hide"` to an item.
+Without CSS anchor positioning the menu opens in the middle of the screen.
+
+```tsx
+<Menu>
+  <Button popoverTarget="project-menu">Project</Button>
+  <Menu.List id="project-menu">
+    <Menu.Item onClick={rename}>Rename <kbd>R</kbd></Menu.Item>
+    <hr />
+    <a class={menu.item} href="/settings">Settings</a>
+  </Menu.List>
+</Menu>
+```
+
+## Tooltip
+
+`tooltip.root` wraps the control and `tooltip.tip` (`role="tooltip"`). It
+shows on hover and on keyboard focus. Point the control's `aria-describedby`
+at the tip; an icon button still needs its own `aria-label`.
+
+```tsx
+<Tooltip>
+  <Button variant="ghost" icon aria-label="Download" aria-describedby="tip"><DownloadIcon /></Button>
+  <Tooltip.Tip id="tip">Download the build</Tooltip.Tip>
+</Tooltip>
+```
+
+## Do not
+
+- Do not set colors by hand. Use `color`/`--tint` for the accent, `t` in your own blocks.
+- Do not add `role="menu"`: menu items are plain buttons and links, and Tab moves through them.
+- Do not pass `open` to a native `<dialog>` yourself; that opens it without a backdrop or focus trap.
