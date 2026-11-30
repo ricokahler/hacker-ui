@@ -1,4 +1,4 @@
-import { css, theme } from 'flair';
+import { css, readableColor, theme, transparentize } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -13,10 +13,7 @@ export const t = theme({
 
     // The ink is the default accent, so a page without a tint is monochrome.
     accent: '{color.text}',
-    // The WCAG pick between white and black: white when the accent's
-    // luminance is below 0.1791, where both give the same contrast.
-    onAccent:
-      'color(from {color.accent} srgb-linear clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))',
+    onAccent: readableColor('{color.accent}'),
     // Clamping lightness keeps any accent readable as text on the surface:
     // dark enough on light, light enough on dark.
     accentText:
@@ -26,8 +23,8 @@ export const t = theme({
     accentHover: 'oklch(from {color.accent} calc(l * 0.8 + 0.112) c h)',
     accentActive: 'oklch(from {color.accent} calc(l * 0.65 + 0.196) c h)',
     // Washes are translucent so they work on any background.
-    accentSoft: 'color-mix(in oklch, {color.accent} 12%, transparent)',
-    accentSoftActive: 'color-mix(in oklch, {color.accent} 22%, transparent)',
+    accentSoft: transparentize('{color.accent}', 0.88),
+    accentSoftActive: transparentize('{color.accent}', 0.78),
 
     danger: 'light-dark(#c62a1e, #ff7b70)',
     warning: 'light-dark(#975100, #f0a73e)',
