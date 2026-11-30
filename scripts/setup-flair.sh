@@ -4,7 +4,7 @@
 # the commit to take a newer Flair.
 set -eu
 
-commit=0c426e962465b09099e2b5b50eddc91942edaf3f
+commit=47bf56c26bd4e23bd90b2900973e756a6f25f505
 
 cd "$(dirname "$0")/.."
 [ -d .flair/.git ] || git clone --quiet https://github.com/ricokahler/flair .flair
