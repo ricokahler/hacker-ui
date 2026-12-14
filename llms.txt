@@ -1,36 +1,70 @@
 # HackerUI
 
-HackerUI is a design system made of class strings. Each component is a few
-Flair style blocks for native HTML elements. Behavior comes from the platform:
-`<dialog>`, the popover API, native inputs. There are two entries:
+HackerUI is a design system made of class strings for native HTML elements.
+Styles are Flair blocks (https://hacker-ui.netlify.app/flair/); behavior
+comes from the platform: `<dialog>`, the popover API, native inputs and
+validation. There are two entries with the same names:
 
 ```ts
-import { button, t, tint } from 'hacker-ui';   // class strings, any framework
-import { Button } from 'hacker-ui/react';      // typed React components
+import { button, field, t, tint } from 'hacker-ui';   // class strings, any framework
+import { Button, Field } from 'hacker-ui/react';      // typed React components
 ```
 
-A component with options is a function that returns a class string. A
-component without options is a class string. A component with parts is an
-object of class strings (`modal.root`, `modal.header`). The React entry mirrors
-it: `modal.header` is `<Modal.Header>`. Every React component renders its
-native element, takes the element's props, appends `className` last, passes
-`ref` through, and takes `color` (see Color).
+Counts: 1 theme, 3 layers, 20 components, 43 parts, 10 variants with 27 options.
 
-HackerUI ships its Flair blocks, and the app's Flair build
-(https://github.com/ricokahler/flair) compiles them with the app's own into
-one stylesheet. Set up Flair for the build tool, then name HackerUI as a
-library in the app's `package.json`:
+## Recipes
+
+Every component is a Flair recipe. A `recipe` returns one class string; a
+`slotRecipe` returns an object with a class string per part:
+
+```ts
+button({ variant: 'filled', size: 'lg' })   // 'f… f… f…'
+const f = field();                          // { root, label, hint, error }
+alert({ tone: 'danger' }).root
+```
+
+A call may leave any variant out; the default fills it. `className` is
+appended last (on a slot recipe, a string goes to the first part). Each
+recipe also lists its options at run time, so a picker or an agent never
+needs a second copy: `button.variantKeys` is
+`{ variant: ['filled', 'outlined', 'ghost'], size: ['sm', 'md', 'lg'], icon: ['true', 'false'] }`,
+`button.defaultVariants` is `{ variant: 'outlined', size: 'md', icon: false }`,
+and a slot recipe has `slots`. Type a wrapper's props with
+`VariantProps<typeof button>`.
+
+State is never a variant. It is the platform's or ARIA's, and the blocks
+read it: `:user-invalid`, `aria-invalid`, `:checked`, `:indeterminate`,
+`aria-pressed`, `aria-current`, `:disabled`, `[open]`, `:popover-open`.
+
+The React entry mirrors the parts: `modal().header` is `<Modal.Header>`.
+Every React component renders its native element, takes that element's
+props, appends `className` last, passes `ref` through, and takes `color`
+(see Color).
+
+## Setup
+
+Neither package is on npm. Install the tarballs built from the pinned
+source, or build from source (`scripts/setup-flair.sh`):
+
+```sh
+pnpm add https://hacker-ui.netlify.app/hacker-ui.tgz https://hacker-ui.netlify.app/flair/flair.tgz
+```
+
+Add Flair's plugin for the build tool (Vite: `flair/vite`), put
+`@import "flair";` in one CSS file the app imports, and name HackerUI as a
+library in the app's `package.json`, so the app's Flair build compiles
+HackerUI's blocks with its own into one stylesheet:
 
 ```json
 { "flair": { "libs": ["hacker-ui"] } }
 ```
 
-Neither package is on npm yet.
+`react` (19+) is optional; `flair` is a peer.
 
 ## Color
 
 The page is monochrome: the accent is the ink. Give part of a page another
-accent with the tint class and the `--tint` variable, or `color` in React.
+accent with the `tint` class and the `--tint` variable, or `color` in React.
 Any CSS color works, including tokens; text stays readable in both schemes.
 
 ```tsx
@@ -58,128 +92,183 @@ any element; it sets the scheme and paints that element.
 <aside class={dark}>...</aside>
 ```
 
-## Button
-
-`button({ variant, size, icon })` for `<button>` or `<a>`.
-variant: `'filled' | 'outlined' | 'ghost'` (default `'outlined'`).
-size: `'sm' | 'md' | 'lg'` (default `'md'`). icon: `true` makes it square;
-give it an `aria-label`.
-
-```tsx
-<Button variant="filled">Deploy</Button>
-<a class={button({ variant: 'ghost' })} href="/docs">Docs</a>
-<Button variant="ghost" icon aria-label="Settings"><SettingsIcon /></Button>
-```
-
-## Anchor
-
-`anchor` for a text link.
-
-```tsx
-<Anchor href="/docs">Read the docs</Anchor>
-```
-
 ## Field
 
-`field.root` (`<div>`), `field.label` (`<label>`), `field.helperText` (`<p>`).
-The helper text shows the error when the control is invalid: after native
-validation fails, or with `aria-invalid="true"`.
+`field()` → `root` (`<div>`, or `<fieldset>` for a group), `label`
+(`<label>`), `hint` (`<p>`), `error` (`<p>`). The error part shows only while
+the control is invalid: after native validation fails (`:user-invalid`), or
+when the app sets `aria-invalid="true"`. A `required` control marks its label.
+In plain markup, point the control's `aria-describedby` at the hint and the
+error, and its `aria-errormessage` at the error.
+
+React `<Field label hint error>` takes one control (TextInput, TextArea,
+Select, Checkbox, Switch) and wires its `id`, `aria-describedby`,
+`aria-invalid` and `aria-errormessage`; the control's own props win.
+`useField(props)` gives a custom control the same wiring.
 
 ```tsx
-<Field>
-  <Field.Label htmlFor="name">Project name</Field.Label>
-  <TextInput id="name" aria-describedby="name-help" />
-  <Field.HelperText id="name-help">Lowercase letters and dashes.</Field.HelperText>
+<Field label="Email" hint="We only use it to sign you in." error={error}>
+  <TextInput type="email" required />
 </Field>
+
+<div class={f.root}>
+  <label class={f.label} for="email">Email</label>
+  <input id="email" class={textInput()} type="email" required aria-describedby="email-hint email-error" aria-errormessage="email-error" />
+  <p id="email-hint" class={f.hint}>We only use it to sign you in.</p>
+  <p id="email-error" class={f.error}>Enter an email like ada@example.com.</p>
+</div>
 ```
 
-## TextInput
+On submit, focus the first invalid control; its description reads the error.
 
-`textInput({ size })` for `<input>` of any text type. size: `'sm' | 'md' |
-'lg'`, the button heights.
+## TextInput, TextArea, Select
+
+`textInput({ size })` for `<input>` of any text type, `select({ size })` for a
+native `<select>`; size `'sm' | 'md' | 'lg'` (default `'md'`), the button
+heights. `textArea()` for `<textarea>`: it grows with its content where
+`field-sizing` is supported.
 
 ```tsx
 <TextInput type="search" placeholder="Search" aria-label="Search" />
-```
-
-## TextArea
-
-`textArea` for `<textarea>`. It grows with its content where `field-sizing` is
-supported; elsewhere it is a fixed textarea the user can resize.
-
-```tsx
-<TextArea aria-label="Notes" />
-```
-
-## Select
-
-`select({ size })` for a native `<select>`.
-
-```tsx
 <Select aria-label="Region"><option>Frankfurt</option><option>Tokyo</option></Select>
+<TextArea aria-label="Notes" />
 ```
 
 ## Checkbox, Radio, Switch
 
-`checkbox` for `<input type="checkbox">`; with `role="switch"` it draws a
-switch. `radio` for `<input type="radio">`. Inside a `<label>` they line up
-with the text. React: `<Checkbox>`, `<Radio>`, `<Switch>` (a checkbox with
-`role="switch"`).
+`checkbox()` for `<input type="checkbox">`; with `role="switch"` it draws a
+switch. `radio()` for `<input type="radio">`. Inside a `<label>` they line up
+with the text. React: `<Checkbox>`, `<Radio>`, `<Switch>`.
 
 ```tsx
 <label><Checkbox defaultChecked /> Email me</label>
-<label><Radio name="plan" value="pro" /> Pro</label>
 <label><Switch /> Deploy on push</label>
-<input type="checkbox" role="switch" class={checkbox} />
+```
+
+## Segmented
+
+`segmented({ size })` → `root`, `option`. One choice out of a few, all
+visible: a real radio group drawn as one row. Arrow keys move the choice, the
+group is one tab stop, and a form submits the value. `root` is a
+`<div role="radiogroup">` with an `aria-label`; each `option` is a `<label>`
+around an `<input type="radio">` and its text, all with one `name`.
+
+```tsx
+<Segmented aria-label="Role" value={role} onValueChange={setRole}>
+  <Segmented.Option value="viewer">Viewer</Segmented.Option>
+  <Segmented.Option value="editor">Editor</Segmented.Option>
+</Segmented>
+```
+
+## Button and Anchor
+
+`button({ variant, size, icon })` for `<button>` or `<a>`. variant:
+`'filled' | 'outlined' | 'ghost'` (default `'outlined'`). size: `'sm' | 'md' |
+'lg'` (default `'md'`). `icon: true` makes it square; give it an
+`aria-label`. `anchor()` for a text link.
+
+```tsx
+<Button variant="filled">Deploy</Button>
+<a class={button({ variant: 'ghost' })} href="/docs">Docs</a>
+<Anchor href="/docs">Read the docs</Anchor>
+```
+
+## Alert
+
+`alert({ tone })` → `root`, `title`. tone: `'accent' | 'success' | 'warning' |
+'danger'` (default `'accent'`, which follows the tint). Use `role="status"`
+for news the user can read when ready and `role="alert"` only for errors that
+need them now; React `<Alert>` picks `alert` for danger and `status`
+otherwise. Mount it with its words so they are announced once.
+
+```tsx
+<Alert tone="success"><Alert.Title>Invite saved</Alert.Title><p>Ada can sign in now.</p></Alert>
+```
+
+## Progress
+
+`progress({ size })` for `<progress>`; size `'sm' | 'md'`. With `value` and
+`max` it is determinate; without `value` it sweeps (and holds still under
+reduced motion). Label it, and set `aria-busy="true"` on the region it loads.
+
+```tsx
+<section aria-busy={loading}><Progress aria-label="Loading members" /></section>
+```
+
+## EmptyState
+
+`emptyState()` → `root`, `title` (a heading), `body`, `actions`. What a list
+shows before it has anything: what will be here, and the one action that
+fills it. React `<EmptyState.Title level={3}>` picks the heading level.
+
+```tsx
+<EmptyState>
+  <EmptyState.Title>No invites yet</EmptyState.Title>
+  <EmptyState.Body>People you invite show up here.</EmptyState.Body>
+  <EmptyState.Actions><Button variant="filled">Invite someone</Button></EmptyState.Actions>
+</EmptyState>
+```
+
+## NavList
+
+`navList({ orientation })` → `root` (`<nav>`), `heading`, `list` (`<ul>`),
+`link` (`<a>` in an `<li>`). orientation: `'vertical' | 'horizontal'`
+(default `'vertical'`). Mark where the user is with `aria-current="page"`, or
+`"location"` for a section of one page. React `<NavList.Link current>`.
+
+```tsx
+<NavList aria-label="Docs">
+  <NavList.Heading id="start">Start</NavList.Heading>
+  <NavList.List aria-labelledby="start">
+    <NavList.Link href="#install" current="location">Install</NavList.Link>
+    <NavList.Link href="#theme">Theme</NavList.Link>
+  </NavList.List>
+</NavList>
 ```
 
 ## Chip
 
-`chip.root` on `<span>`, or on `<button>`/`<a>` to make it clickable
-(`aria-pressed="true"` fills it). `chip.remove` is a `<button>` inside the
-chip; give it an `aria-label`.
+`chip()` → `root` on `<span>`, or on `<button>`/`<a>` to make it clickable
+(`aria-pressed="true"` fills it); `remove` is a `<button>` inside the chip,
+with an `aria-label`.
 
 ```tsx
 <Chip color={t.color.success}>Passing</Chip>
-<button class={chip.root} aria-pressed="true">Open</button>
 <Chip>css<Chip.Remove aria-label="Remove css" onClick={remove} /></Chip>
 ```
 
 ## List
 
-`list.root` (`<ul>`), `list.row` (`<li>`, or an `<a>`/`<button>` inside a
-plain `<li>` for a clickable row), `list.main` (the part that takes the free
-space; a `<small>` inside is the second line). Anything before or after
-`main` is leading or trailing content. `aria-current` marks the selected row.
+`list()` → `root` (`<ul>`), `row` (`<li>`, or an `<a>`/`<button>` inside a
+plain `<li>` for a clickable row), `main` (takes the free space; a `<small>`
+inside is the second line). `aria-current` marks the selected row.
 
 ```tsx
 <List>
-  <List.Row><FileIcon /><List.Main>README.md<small>Edited today</small></List.Main><Chip>New</Chip></List.Row>
-  <li><a class={list.row} href="/settings"><span class={list.main}>Settings</span></a></li>
+  <List.Row><List.Main>README.md<small>Edited today</small></List.Main><Chip>New</Chip></List.Row>
 </List>
 ```
 
 ## Table
 
 `table({ striped })` for a `<div>` around a native `<table>`: it styles the
-table and scrolls sideways when the table is too wide. React: the children go
-in the `<table>`.
+table and scrolls sideways when it is too wide. React: the children go in the
+`<table>`.
 
 ```tsx
 <Table striped>
-  <thead><tr><th>Package</th><th>Size</th></tr></thead>
-  <tbody><tr><td>hacker-ui</td><td>9.8 kB</td></tr></tbody>
+  <thead><tr><th>Name</th><th>Role</th></tr></thead>
+  <tbody><tr><td>Ada</td><td>Editor</td></tr></tbody>
 </Table>
 ```
 
 ## Modal and Drawer
 
-`modal.root` for `<dialog>`, with `modal.header` (holds the heading and an
-optional close button), `modal.body`, `modal.footer` (actions, at the end).
-`drawer` has the same parts and slides in from the side. Open with
-`showModal()` or `command="show-modal"`, close with Escape, `close()` or
-`command="close"`. The platform traps focus and returns it. React: `open`
-shows it as a modal; update it in `onClose`, which also fires on Escape.
+`modal()` and `drawer()` → `root` (`<dialog>`), `header`, `body`, `footer`.
+The drawer slides in from the side. Open with `showModal()` or
+`command="show-modal"`, close with Escape, `close()` or `command="close"`;
+the platform traps focus and returns it. React: `open` shows it as a modal;
+update it in `onClose`, which also fires on Escape.
 
 ```tsx
 <Modal open={open} onClose={() => setOpen(false)} aria-labelledby="title">
@@ -187,46 +276,25 @@ shows it as a modal; update it in `onClose`, which also fires on Escape.
   <Modal.Body><p>You cannot undo it.</p></Modal.Body>
   <Modal.Footer><Button onClick={() => setOpen(false)}>Cancel</Button></Modal.Footer>
 </Modal>
-
-<button class={button()} command="show-modal" commandfor="help">Help</button>
-<dialog id="help" class={drawer.root}>...</dialog>
 ```
 
 ## Menu
 
-`menu.root` holds the `<button popovertarget="id">` and `menu.list`
-(`<div popover id="id">`); each `menu.item` is a `<button>` or `<a>`, and a
-`<kbd>` in an item is its shortcut. Tab moves through the items; Escape or a
-click outside closes it. React `Menu.Item` closes the menu after `onClick`;
-elsewhere add `popovertarget="id" popovertargetaction="hide"` to an item.
-Without CSS anchor positioning the menu opens in the middle of the screen.
-
-```tsx
-<Menu>
-  <Button popoverTarget="project-menu">Project</Button>
-  <Menu.List id="project-menu">
-    <Menu.Item onClick={rename}>Rename <kbd>R</kbd></Menu.Item>
-    <hr />
-    <a class={menu.item} href="/settings">Settings</a>
-  </Menu.List>
-</Menu>
-```
+`menu()` → `root` holds the `<button popovertarget="id">` and `list`
+(`<div popover id="id">`); each `item` is a `<button>` or `<a>`, and a `<kbd>`
+in an item is its shortcut. Tab moves through the items; Escape or a click
+outside closes it. React `Menu.Item` closes the menu after `onClick`.
 
 ## Tooltip
 
-`tooltip.root` wraps the control and `tooltip.tip` (`role="tooltip"`). It
-shows on hover and on keyboard focus. Point the control's `aria-describedby`
-at the tip; an icon button still needs its own `aria-label`.
-
-```tsx
-<Tooltip>
-  <Button variant="ghost" icon aria-label="Download" aria-describedby="tip"><DownloadIcon /></Button>
-  <Tooltip.Tip id="tip">Download the build</Tooltip.Tip>
-</Tooltip>
-```
+`tooltip()` → `root` wraps the control and `tip` (`role="tooltip"`). It shows
+on hover and on keyboard focus. Point the control's `aria-describedby` at the
+tip; an icon button still needs its own `aria-label`.
 
 ## Do not
 
 - Do not set colors by hand. Use `color`/`--tint` for the accent, `t` in your own blocks.
+- Do not make a variant for a state. Use the native or ARIA state; the blocks read it.
 - Do not add `role="menu"`: menu items are plain buttons and links, and Tab moves through them.
 - Do not pass `open` to a native `<dialog>` yourself; that opens it without a backdrop or focus trap.
+- Do not show an error before the user has finished with a field; `:user-invalid` waits for them.
