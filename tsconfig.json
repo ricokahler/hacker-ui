@@ -1,22 +1,23 @@
 {
   "compilerOptions": {
-    "target": "ES2015",
-    "module": "commonjs",
-    "allowJs": true,
-    "jsx": "react",
-    "declaration": true,
-    "outDir": "./dist/types",
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "strict": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "forceConsistentCasingInFileNames": true,
-    "emitDeclarationOnly": true
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    // Node runs the tests from source, which needs .ts in import paths.
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": ["node", "vite/client"],
+    // The site uses HackerUI by its package name. TypeScript, Vite and
+    // Flair's compiler all read these paths.
+    "paths": {
+      "hacker-ui": ["./src/index.ts"],
+      "hacker-ui/react": ["./src/react/index.ts"]
+    }
   },
-  "include": ["./src"],
-  "exclude": [
-    "./src/**/*.test.js",
-    "./src/**/*.test.jsx",
-    "./src/**/*.test.tsx",
-    "./src/**/*.test.ts"
-  ]
+  "include": ["src", "site", "test", "scripts", "vite.config.ts"]
 }

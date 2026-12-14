@@ -1,6 +1,4 @@
 node_modules
-coverage
-.DS_Store
-/dist
-/public
-.cache
+dist
+.flair
+.pnpm-store

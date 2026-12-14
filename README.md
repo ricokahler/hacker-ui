@@ -1,37 +1,83 @@
-# ⚠️ Development on Hiatus
+# HackerUI
 
-The development of Hacker UI is currently on hiatus.
+A design system that blends in and looks good, because its brand is no brand.
 
-My apologizes. Work has picked up and I currenlty don't have the appropirate time to dedicate to this project.
+**Site:** https://hacker-ui.netlify.app/ · **Flair:** https://hacker-ui.netlify.app/flair/ · **Siblings:** [color2k](https://color2k.com), [Flair on GitHub](https://github.com/ricokahler/flair)
 
-Watch for releases to be notified when development picks back up. 
+HackerUI styles native HTML elements. Every component is a [Flair](https://hacker-ui.netlify.app/flair/) recipe: a function that returns a class string, or a map of class strings for a component with parts, so the same names work in plain markup, any framework, and the typed React entry. Behavior comes from the platform: `<dialog>` for modals and drawers, popovers for menus, native inputs and validation for forms.
 
-# Hacker UI · [![Netlify Status](https://api.netlify.com/api/v1/badges/d09b66a1-a20c-47c6-8898-9da82093bed9/deploy-status)](https://app.netlify.com/sites/modest-turing-e60c5a/deploys)
+It is quiet and monochrome until you give it an accent. Pass any color and every accent shade follows it, readable in light and dark.
 
-> Hacker UI is a **design system** for the **modern developer**.
+```tsx
+import { button, field, textInput } from 'hacker-ui';
 
-## Why a design system for developers?
+const f = field();
+<div class={f.root}>
+  <label class={f.label} for="email">Email</label>
+  <input id="email" class={textInput()} type="email" required aria-invalid="true" aria-describedby="email-error" />
+  <p id="email-error" class={f.error}>Enter an email like ada@example.com.</p>
+</div>
+<button class={button({ variant: 'filled' })}>Invite</button>
+```
 
-**As developers,** certain ideas transform us into "hackers" who stop at nothing in order to bring their ideas to life.
+```tsx
+import { Button, Field, TextInput } from 'hacker-ui/react';
 
-In this state, we don't always care about how things look. What we care about the most is finding the right set of tools that allows us to get the job done.
+<Field label="Email" error={error}>
+  <TextInput type="email" required />
+</Field>
+<Button variant="filled" color="tomato">Invite</Button>
+```
 
-This is the main goal of Hacker UI — **to be the hacker's go-to design system**.
+## What it covers
 
-## What makes this design system different?
+20 components, 43 parts, 10 variants. Each has one name in classes, React and docs. [llms.txt](llms.txt) lists every one with its options and an example.
 
-Design systems are typically coupled with a company's branding.
+| Job | Components |
+| --- | --- |
+| Actions and links | `button`, `anchor`, `menu` |
+| Input and validation | `field` (label, hint, error), `textInput`, `textArea`, `select`, `checkbox` (and switch), `radio`, `segmented` |
+| Feedback, loading, empty | `alert`, `progress`, `emptyState`, `tooltip` |
+| Navigation and data | `navList`, `list`, `table`, `chip` |
+| Overlays | `modal`, `drawer` |
 
-So much so that building a product with that system can make it look like your product is the work of that company. This is where Hacker UI is completely different.
+State is never a variant: the blocks read `:user-invalid`, `aria-invalid`, `aria-current`, `:checked` and the rest from the element.
 
-Instead of trying to be distinct brand, **Hacker UI simply tries to blend in and look good.**
+## Trade-offs
 
-This system's brand is no brand.
+- **Setup.** Flair 1.0 is not on npm. HackerUI and Flair are built from a pinned Flair commit, which needs Rust for WebAssembly. The site serves tarballs of both, built from that commit.
+- **Peers.** `flair` is a peer. `react` 19+ is optional; nothing needs it.
+- **Accessibility.** HackerUI gives each job the right native element, a visible focus ring, touch-sized targets, and text that stays readable under any tint in both schemes. Your app still owns labels, error wording, focus after its own transitions, and what its live regions say. React `Field` wires ids and descriptions; in plain markup you write them.
 
-## Why should I use this system?
+## Use
 
-It's small, easy to learn, and just what you need in order to bring your idea to life <Emoji label="heart">❤️</Emoji>.
+Neither package is on npm. Install the tarballs:
 
-Poke around in the examples and try it yourself.
+```sh
+pnpm add https://hacker-ui.netlify.app/hacker-ui.tgz https://hacker-ui.netlify.app/flair/flair.tgz
+```
 
-[hacker-ui.com](https://hacker-ui.com/)
+Set up Flair for your build tool (its plugin, such as `flair/vite`, and `@import "flair";` in your CSS entry), then name HackerUI as a library in your `package.json`, so your Flair build compiles HackerUI's blocks with your own into one stylesheet:
+
+```json
+{ "flair": { "libs": ["hacker-ui"] } }
+```
+
+HackerUI's styles come before yours, so a class you pass to a component wins. `scripts/verify-install.sh` does exactly this in a new app and checks it in a browser.
+
+## Develop
+
+```sh
+scripts/setup-flair.sh   # builds Flair at the pinned commit in .flair; needs Rust
+pnpm install
+pnpm dev                 # the site
+pnpm check               # flair check: tokens, raw colors, contrast
+pnpm build               # the package and the site
+pnpm test                # package tests in Node, site tests in Chromium (CHROME_PATH picks it)
+pnpm shots               # screenshots into shots/
+scripts/build-site.sh    # what Netlify runs: both sites and both tarballs
+```
+
+`PROGRESS.md` records what changed, why, and what is still open.
+
+MIT licensed.

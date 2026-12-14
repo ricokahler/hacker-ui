@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" class="site-paper">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>HackerUI: a design system that blends in</title>
+    <meta
+      name="description"
+      content="HackerUI is a design system of class strings for native HTML, styled by Flair. Pick a color and every control follows it, readable in light and dark. Try the working form, then copy its source."
+    />
+    <link rel="canonical" href="https://hacker-ui.netlify.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HackerUI" />
+    <meta property="og:title" content="HackerUI: a design system that blends in" />
+    <meta property="og:url" content="https://hacker-ui.netlify.app/" />
+    <meta
+      property="og:description"
+      content="A design system of class strings for native HTML. Its brand is no brand: pick a color and every control follows it."
+    />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="data:," />
+    <script>
+      // The saved prefs (store.ts), applied before first paint. A stale,
+      // malformed or unreadable value leaves the defaults in place.
+      try {
+        var saved = JSON.parse(localStorage.getItem('hacker-ui:prefs:v2') || 'null');
+        var html = document.documentElement;
+        if (saved && typeof saved === 'object') {
+          if (saved.scheme === 'dark' || saved.scheme === 'light') {
+            html.classList.add('hui-' + saved.scheme);
+            document.querySelector('meta[name="color-scheme"]').content = saved.scheme;
+          }
+          var tint = saved.tint;
+          // A preset or an opaque hex color, as isTint in store.ts accepts.
+          var presets = ['tomato', '#ffb000', '#ffff00', '#00a36c', '#0047ab', '#7c3aed', '#ff3d8b'];
+          if (typeof tint === 'string' && (presets.indexOf(tint) >= 0 || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(tint))) {
+            html.classList.add('hui-tint');
+            html.style.setProperty('--tint', tint);
+          }
+        }
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
