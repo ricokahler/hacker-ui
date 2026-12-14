@@ -226,13 +226,13 @@ export function Toolbar({ onMenu }: { onMenu: () => void }) {
             <button
               key={name}
               type="button"
-              className={swatch}
+              className={`${swatch} ${shadowed}`}
               aria-label={name}
               aria-pressed={tint === color}
               title={name}
               onClick={() => setPrefs({ tint: color })}
             >
-              <i className={shadowed} style={{ background: paint(color) }} />
+              <i style={{ background: paint(color) }} />
             </button>
           ))}
         </div>

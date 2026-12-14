@@ -1,6 +1,7 @@
 import { css } from 'flair';
 import { button, t, textInput } from 'hacker-ui';
-import { Button, Chip, Progress, Segmented, Switch, TextInput } from 'hacker-ui/react';
+import { Alert, Button, Chip, Field, Progress, Segmented, TextInput } from 'hacker-ui/react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from './icons';
 import { presets, setPrefs, tintName, usePrefs, type Prefs } from './store';
 import { display, extrude, eyebrow, lift } from './theme';
@@ -16,7 +17,6 @@ const root = css`
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
     gap: ${t.space[12]};
-    padding-top: ${t.space[12]};
   }
 
   @media (width < 640px) {
@@ -29,12 +29,24 @@ const intro = css`
   display: grid;
   gap: ${t.space[5]};
   align-content: end;
+  min-width: 0;
+`;
+
+// The wordmark's size is the unit of everything in it, the strip included.
+const mark = css`
+  position: relative;
+  margin: 0 0 ${t.space[2]};
+  font-size: clamp(96px, 29vw, 196px);
+
+  @media (width >= 1180px) {
+    font-size: clamp(132px, 11.5vw, 184px);
+  }
 `;
 
 const wordmark = css`
-  margin: 0 0 ${t.space[2]};
+  margin: 0;
   color: ${t.color.text};
-  font-size: clamp(104px, 29vw, 196px);
+  font-size: 1em;
   line-height: 0.88;
 
   & > span {
@@ -45,10 +57,61 @@ const wordmark = css`
     margin-top: 0.08em;
     color: ${t.color.accentText};
   }
+`;
 
-  @media (width >= 1180px) {
-    font-size: clamp(132px, 11.5vw, 184px);
+// Beside UI: a slanted strip of inks, cut at the corners like color2k's
+// swatches. Each one is a button that tints the page.
+const strip = css`
+  position: absolute;
+  bottom: 0.03em;
+  left: 0.98em;
+  display: flex;
+  gap: 0.035em;
+  width: min(3.9em, calc(100% - 1.04em));
+  height: 0.74em;
+`;
+
+const ink = css`
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: ${t.radius};
+  background: transparent;
+  cursor: pointer;
+  transform: skewX(-12deg);
+  transition-property: transform;
+  transition-duration: ${t.duration};
+
+  & > i {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0.13em 0, 100% 0, 100% calc(100% - 0.13em), calc(100% - 0.13em) 100%, 0 100%, 0 0.13em);
   }
+
+  &:hover,
+  &:focus-visible {
+    transform: skewX(-12deg) translateY(-0.06em);
+  }
+
+  &[aria-pressed='true'] {
+    transform: skewX(-12deg) translateY(-0.1em);
+  }
+
+  &[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -0.07em;
+    height: 0.03em;
+    min-height: 3px;
+    background: ${t.color.text};
+  }
+`;
+
+const inkShadow = css`
+  filter: drop-shadow(0.03em 0.03em 0 ${t.color.text});
 `;
 
 const promise = css`
@@ -84,7 +147,7 @@ const facts = css`
   }
 `;
 
-// The specimen: a sheet of real controls under the chosen color.
+// The specimen: a small working flow under the chosen color.
 const specimen = css`
   display: grid;
   gap: ${t.space[5]};
@@ -102,7 +165,7 @@ const specimen = css`
   }
 `;
 
-const specimenHead = css`
+const head = css`
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -116,89 +179,6 @@ const current = css`
   overflow-wrap: anywhere;
 `;
 
-// Wide: four tiles a row with their names. Narrow: one ribbon of color.
-const ribbon = css`
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: ${t.space[2]};
-
-  @media (width < 640px) {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 0;
-  }
-`;
-
-const tile = css`
-  display: grid;
-  gap: ${t.space[1]};
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: ${t.radius};
-  background: transparent;
-  color: ${t.color.text};
-  font: ${t.font.label};
-  letter-spacing: ${t.tracking};
-  text-align: start;
-  text-transform: uppercase;
-  cursor: pointer;
-
-  & > i {
-    display: block;
-    height: 64px;
-    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-    transition-property: transform;
-    transition-duration: ${t.duration};
-  }
-
-  &:hover > i,
-  &:focus-visible > i {
-    transform: translate(-3px, -3px);
-  }
-
-  &[aria-pressed='true'] > span {
-    text-decoration: underline 2px;
-    text-underline-offset: 4px;
-  }
-
-  @media (width < 640px) {
-    & > i {
-      height: 56px;
-      clip-path: none;
-    }
-
-    & > span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    &:first-child > i {
-      clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
-    }
-
-    &:last-child > i {
-      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
-    }
-
-    &[aria-pressed='true'] > i {
-      transform: translateY(-6px);
-    }
-  }
-`;
-
-const tileShadow = css`
-  filter: drop-shadow(3px 3px 0 ${t.color.text});
-
-  @media (width < 640px) {
-    filter: none;
-  }
-`;
-
 const row = css`
   display: flex;
   flex-wrap: wrap;
@@ -206,18 +186,12 @@ const row = css`
   gap: ${t.space[3]};
 `;
 
-const label = css`
-  display: inline-flex;
-  align-items: center;
-  gap: ${t.space[2]};
-`;
-
-const join = css`
+const meter = css`
   display: flex;
-  gap: ${t.space[2]};
-  width: 100%;
+  align-items: center;
+  gap: ${t.space[3]};
 
-  & > input {
+  & > progress {
     flex: 1;
     min-width: 0;
   }
@@ -227,16 +201,189 @@ const { components, css: cssBytes, js } = __FACTS__;
 const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 const sizes = textInput.variantKeys.size as readonly Prefs['size'][];
 
-export function Hero() {
+type Phase = 'idle' | 'building' | 'live' | 'preview' | 'cancelled';
+
+const chips: Record<Phase, [string, string | undefined]> = {
+  idle: ['Idle', undefined],
+  building: ['Building', t.color.warning],
+  live: ['Live', t.color.success],
+  preview: ['Preview', t.color.info],
+  cancelled: ['Cancelled', t.color.danger],
+};
+
+const validBranch = (branch: string) => /^[\w./-]+$/.test(branch.trim());
+
+/** Ship a build, on this page only: a name to check, progress, a status, and a way to stop. */
+function Specimen() {
   const { tint, size } = usePrefs();
+  const [branch, setBranch] = useState('main');
+  const [error, setError] = useState<string>();
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [done, setDone] = useState(0);
+  const [shipped, setShipped] = useState('main');
+  const timer = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
+  const deploy = useRef<HTMLButtonElement>(null);
+  useEffect(() => () => clearInterval(timer.current), []);
+
+  const check = () => {
+    if (validBranch(branch)) return true;
+    setError('Name a branch: letters, digits, dots, dashes and slashes.');
+    input.current?.focus();
+    return false;
+  };
+
+  const start = () => {
+    if (phase === 'building' || !check()) return;
+    setShipped(branch.trim());
+    setPhase('building');
+    setDone(0);
+    clearInterval(timer.current);
+    let value = 0;
+    timer.current = window.setInterval(() => {
+      value = Math.min(100, value + 10);
+      setDone(value);
+      if (value === 100) {
+        clearInterval(timer.current);
+        setPhase('live');
+      }
+    }, 110);
+  };
+
+  const cancel = () => {
+    clearInterval(timer.current);
+    setPhase('cancelled');
+    // The Cancel button goes inert; the next step starts from Deploy.
+    deploy.current?.focus();
+  };
+
+  const [chip, color] = chips[phase];
+
+  return (
+    <section className={specimen} aria-labelledby="specimen-title" data-specimen>
+      <div className={head}>
+        <p className={eyebrow} id="specimen-title">
+          Specimen · ship a build, locally
+        </p>
+        <p className={`${display} ${current}`}>{tintName(tint)}</p>
+      </div>
+      <div className={row}>
+        <span className={eyebrow} id="specimen-size">
+          Size
+        </span>
+        <Segmented
+          size="sm"
+          name="specimen-size"
+          value={size}
+          onValueChange={(value) => setPrefs({ size: value as Prefs['size'] })}
+          aria-labelledby="specimen-size"
+        >
+          {sizes.map((key) => (
+            <Segmented.Option key={key} value={key}>
+              {key}
+            </Segmented.Option>
+          ))}
+        </Segmented>
+        <Chip color={color} data-phase={phase}>
+          {chip}
+        </Chip>
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          start();
+        }}
+        noValidate
+      >
+        <Field label="Branch" hint="Nothing leaves this page." error={error}>
+          <TextInput
+            ref={input}
+            name="branch"
+            size={size}
+            value={branch}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => {
+              setBranch(event.target.value);
+              if (error && validBranch(event.target.value)) setError(undefined);
+            }}
+          />
+        </Field>
+      </form>
+      <div className={row}>
+        <Button ref={deploy} variant="filled" size={size} onClick={start} aria-disabled={phase === 'building' || undefined}>
+          Deploy
+        </Button>
+        <Button
+          size={size}
+          onClick={() => {
+            if (phase === 'building' || !check()) return;
+            setShipped(branch.trim());
+            setPhase('preview');
+          }}
+          aria-disabled={phase === 'building' || undefined}
+        >
+          Preview
+        </Button>
+        <Button variant="ghost" size={size} onClick={cancel} disabled={phase !== 'building'}>
+          Cancel
+        </Button>
+      </div>
+      <div className={meter} aria-busy={phase === 'building'}>
+        <Progress value={phase === 'idle' ? 0 : done} max={100} aria-label="Deploy progress" />
+        <span className={eyebrow}>{phase === 'idle' ? '0' : done}%</span>
+      </div>
+      {phase === 'live' && (
+        <Alert tone="success" data-hero-status="live">
+          <Alert.Title>{shipped} is live</Alert.Title>
+          <p>On this page only: the build was simulated and nothing was sent.</p>
+        </Alert>
+      )}
+      {phase === 'preview' && (
+        <Alert data-hero-status="preview">
+          <Alert.Title>Preview ready</Alert.Title>
+          <p>A preview of {shipped}, built in this browser.</p>
+        </Alert>
+      )}
+      {phase === 'cancelled' && (
+        <Alert tone="warning" data-hero-status="cancelled">
+          <Alert.Title>Deploy cancelled</Alert.Title>
+          <p>
+            Stopped at {done}%. {shipped} was not deployed.
+          </p>
+        </Alert>
+      )}
+    </section>
+  );
+}
+
+export function Hero() {
+  const { tint } = usePrefs();
   return (
     <header id="top" className={root} data-nav>
       <div className={intro}>
-        <p className={eyebrow}>Design system · 1.0 in development · not on npm yet</p>
-        <h1 className={`${display} ${extrude} ${wordmark}`} aria-label="HackerUI">
-          <span aria-hidden="true">Hacker</span>
-          <span aria-hidden="true">UI</span>
-        </h1>
+        <p className={eyebrow}>Design system · 1.0 alpha · Built on Flair</p>
+        <div className={mark}>
+          <h1 className={`${display} ${extrude} ${wordmark}`} aria-label="HackerUI">
+            <span aria-hidden="true">Hacker</span>
+            <span aria-hidden="true">UI</span>
+          </h1>
+          <div className={strip} role="group" aria-label="Tint presets">
+            {presets.map(({ name, color }) => (
+              <button
+                key={name}
+                type="button"
+                className={`${ink} ${inkShadow}`}
+                aria-label={name}
+                aria-pressed={tint === color}
+                title={name}
+                onClick={() => setPrefs({ tint: color })}
+              >
+                <i style={{ background: paint(color) }} />
+              </button>
+            ))}
+          </div>
+        </div>
         <p className={promise}>
           Blends in, looks good: its brand is no brand. Pick a color and every control follows it, readable in light and
           dark.
@@ -261,72 +408,7 @@ export function Hero() {
           </li>
         </ul>
       </div>
-
-      <section className={specimen} aria-labelledby="specimen-title">
-        <div className={specimenHead}>
-          <p className={eyebrow} id="specimen-title">
-            Specimen · pick a tint
-          </p>
-          <p className={`${display} ${current}`} aria-live="polite">
-            {tintName(tint)}
-          </p>
-        </div>
-        <div className={ribbon} role="group" aria-label="Tint presets">
-          {presets.map(({ name, color }) => (
-            <button
-              key={name}
-              type="button"
-              className={tile}
-              aria-pressed={tint === color}
-              onClick={() => setPrefs({ tint: color })}
-            >
-              <i className={tileShadow} style={{ background: paint(color) }} />
-              <span>{name}</span>
-            </button>
-          ))}
-        </div>
-        <div className={row}>
-          <span className={eyebrow} id="specimen-size">
-            Size
-          </span>
-          <Segmented
-            size="sm"
-            name="specimen-size"
-            value={size}
-            onValueChange={(value) => setPrefs({ size: value as Prefs['size'] })}
-            aria-labelledby="specimen-size"
-          >
-            {sizes.map((key) => (
-              <Segmented.Option key={key} value={key}>
-                {key}
-              </Segmented.Option>
-            ))}
-          </Segmented>
-        </div>
-        <div className={row}>
-          <Button variant="filled" size={size}>
-            Deploy
-          </Button>
-          <Button size={size}>Preview</Button>
-          <Button variant="ghost" size={size}>
-            Cancel
-          </Button>
-          <Chip>v1.0</Chip>
-          <Chip color={t.color.success}>Passing</Chip>
-        </div>
-        <form className={join} onSubmit={(event) => event.preventDefault()} aria-label="Specimen form">
-          <TextInput size={size} placeholder="you@example.com" aria-label="Email for the specimen" />
-          <Button variant="filled" size={size} type="submit">
-            Join
-          </Button>
-        </form>
-        <div className={row}>
-          <label className={label}>
-            <Switch defaultChecked /> Deploy on push
-          </label>
-          <Progress value={64} max={100} aria-label="Build progress" style={{ flex: 1, minWidth: 120 }} />
-        </div>
-      </section>
+      <Specimen />
     </header>
   );
 }

@@ -167,6 +167,12 @@ const stage = css`
   align-items: center;
   gap: ${t.space[3]};
   min-height: ${t.control.lg};
+  min-width: 0;
+
+  & > * {
+    min-width: 0;
+    max-width: 100%;
+  }
 `;
 
 /**

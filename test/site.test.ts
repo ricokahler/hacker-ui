@@ -50,7 +50,7 @@ const errorOf = (page: Page, selector: string) =>
 
 describe('every primitive renders', () => {
   for (const scheme of schemes) {
-    for (const width of [390, 1280, 1440]) {
+    for (const width of [320, 390, 1280, 1440]) {
       test(`${scheme} at ${width}px`, async () => {
         const page = await site.page(width, 844, scheme);
         const ids = await sectionIds(page);
@@ -269,6 +269,52 @@ describe('saved prefs', () => {
     await page.type(bench('name'), 'Ada');
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('hui-dark')), true);
     assert.deepEqual(errors, []);
+    await page.close();
+  });
+});
+
+describe('hero', () => {
+  test('the strip beside UI tints the page', async () => {
+    const page = await site.page(390, 844, 'light');
+    await page.click('[data-nav]#top button[aria-label="Jade"]');
+    const state = await page.evaluate(() => ({
+      tint: document.documentElement.style.getPropertyValue('--tint'),
+      pressed: [...document.querySelectorAll('button[aria-label="Jade"]')].map((button) => button.getAttribute('aria-pressed')),
+    }));
+    assert.deepEqual(state, { tint: '#00a36c', pressed: ['true', 'true'] });
+    await page.close();
+  });
+
+  test('the specimen deploys, previews, cancels and checks its input, all locally', async () => {
+    const page = await site.page(1440, 900, 'light');
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    const phase = () => page.$eval('[data-specimen] [data-phase]', (chip) => chip.getAttribute('data-phase'));
+
+    await clickButton(page, 'Deploy', '[data-specimen]');
+    assert.equal(await phase(), 'building');
+    await page.waitForSelector('[data-specimen] [data-hero-status="live"]');
+    assert.equal(await page.$eval('[data-specimen] progress', (bar) => (bar as HTMLProgressElement).value), 100);
+    assert.match(await page.$eval('[data-specimen] [data-hero-status]', (alert) => alert.textContent!), /main is live/);
+
+    await clickButton(page, 'Preview', '[data-specimen]');
+    assert.equal(await phase(), 'preview');
+
+    await clickButton(page, 'Deploy', '[data-specimen]');
+    await page.waitForFunction(() => (document.querySelector('[data-specimen] progress') as HTMLProgressElement).value >= 20);
+    await clickButton(page, 'Cancel', '[data-specimen]');
+    assert.equal(await phase(), 'cancelled');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Deploy');
+    assert.match(await page.$eval('[data-specimen] [data-hero-status]', (alert) => alert.textContent!), /Stopped at \d+%/);
+
+    await retype(page, '[data-specimen] [name="branch"]', 'no spaces allowed');
+    await clickButton(page, 'Deploy', '[data-specimen]');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('name')), 'branch');
+    assert.match((await errorOf(page, '[data-specimen] [name="branch"]')).errormessage!, /Name a branch/);
+    await retype(page, '[data-specimen] [name="branch"]', 'feat/hero');
+    assert.equal((await errorOf(page, '[data-specimen] [name="branch"]')).invalid, false);
+
+    assert.deepEqual(requests.filter((url) => !url.startsWith(site.url)), []);
     await page.close();
   });
 });
