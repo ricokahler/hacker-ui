@@ -106,8 +106,8 @@ describe('React wires what plain markup writes by hand', () => {
   test('Segmented is a radio group with one name and the chosen value checked', () => {
     const { html, attrs } = render(
       h(react.Segmented, { 'aria-label': 'Role', value: 'editor', onValueChange() {} }, [
-        h(react.Segmented.Option, { key: 'v', value: 'viewer' }, 'Viewer'),
-        h(react.Segmented.Option, { key: 'e', value: 'editor' }, 'Editor'),
+        h(react.Segmented.Option, { key: 'v', value: 'viewer', children: 'Viewer' }),
+        h(react.Segmented.Option, { key: 'e', value: 'editor', children: 'Editor' }),
       ]),
     );
     assert.equal(attrs('div').role, 'radiogroup');
