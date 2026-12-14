@@ -4,7 +4,7 @@ Install two tarballs, point Flair at HackerUI, and put a working form on the scr
 
 ## Install
 
-Neither HackerUI 1.0 nor Flair 1.0 is on npm yet, so do not `npm install hacker-ui`: that is the old 0.x. The site serves both packages as tarballs, built from the same source as the site you are reading:
+Neither HackerUI 1.0 nor Flair 1.0 is on npm yet; the `hacker-ui` package on npm is the old 0.x. The site serves both packages as tarballs, built from the same source as the site you are reading:
 
 ```sh
 pnpm add https://hacker-ui.netlify.app/hacker-ui.tgz https://hacker-ui.netlify.app/flair/flair.tgz
