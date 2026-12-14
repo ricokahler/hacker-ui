@@ -1,9 +1,9 @@
 import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react';
-import type { RecipeVariants } from '../recipe.js';
+import type { VariantProps } from '../recipe.js';
 import { segmented } from '../segmented.js';
 import { withClass, type Tinted } from './withClass.js';
 
-type Group = RecipeVariants<typeof segmented> & {
+type Group = VariantProps<typeof segmented> & {
   name: string;
   value?: string;
   defaultValue?: string;
@@ -14,7 +14,7 @@ const GroupContext = createContext<Group>({ name: '' });
 
 export type SegmentedProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange'> &
   Tinted &
-  RecipeVariants<typeof segmented> & {
+  VariantProps<typeof segmented> & {
     /** The radios' name, for forms. One is made when it is left out. */
     name?: string;
     value?: string;

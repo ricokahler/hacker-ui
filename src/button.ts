@@ -1,6 +1,6 @@
 import { css } from 'flair';
 import { target } from './target.js';
-import { recipe, type RecipeVariants } from './recipe.js';
+import { recipe, type VariantProps } from './recipe.js';
 import { t } from './theme.js';
 
 const base = css`
@@ -102,4 +102,4 @@ export const button = recipe({
   defaultVariants: { variant: 'outlined', size: 'md', icon: false },
 });
 
-export type ButtonOptions = RecipeVariants<typeof button>;
+export type ButtonOptions = VariantProps<typeof button>;

@@ -1,10 +1,11 @@
 #!/bin/sh
 # Flair 1.0 is not on npm yet, so HackerUI depends on a build of it from
 # source, pinned to one commit so every checkout sees the same Flair. Bump
-# the commit to take a newer Flair.
+# the commit to take a newer Flair. The same checkout builds Flair's site,
+# which Netlify serves at /flair/.
 set -eu
 
-commit=47bf56c26bd4e23bd90b2900973e756a6f25f505
+commit=e2ef7bde31e50cc90dde64890e4dd6fb5487ed18
 
 cd "$(dirname "$0")/.."
 [ -d .flair/.git ] || git clone --quiet https://github.com/ricokahler/flair .flair
@@ -15,11 +16,23 @@ git -C .flair clean -fdxq -e target -e node_modules
 
 # The compiler is Rust built for WebAssembly. A build machine may have rustup
 # but no toolchain yet. Where rustup cannot add the target (a read-only
-# toolchain), a sysroot in RUSTFLAGS can supply it instead.
+# toolchain), the target's standard library is unpacked into a sysroot of
+# its own next to the host's, and RUSTFLAGS points rustc at it.
 rustc --version >/dev/null 2>&1 || rustup default stable
-rustup target add wasm32-unknown-unknown || true
+if ! rustup target add wasm32-unknown-unknown 2>/dev/null && [ -z "${RUSTFLAGS:-}" ]; then
+  version=$(rustc --version | cut -d' ' -f2)
+  host=$(rustc -vV | sed -n 's/^host: //p')
+  sysroot="${TMPDIR:-/tmp}/hacker-ui-sysroot-$version"
+  if [ ! -d "$sysroot/lib/rustlib/wasm32-unknown-unknown" ]; then
+    mkdir -p "$sysroot/lib/rustlib"
+    curl -sSfL "https://static.rust-lang.org/dist/rust-std-$version-wasm32-unknown-unknown.tar.xz" |
+      tar -xJ -C "$sysroot" --strip-components=2 "rust-std-$version-wasm32-unknown-unknown/rust-std-wasm32-unknown-unknown/lib"
+    ln -sfn "$(rustc --print sysroot)/lib/rustlib/$host" "$sysroot/lib/rustlib/$host"
+  fi
+  export RUSTFLAGS="--sysroot=$sysroot"
+fi
 .flair/scripts/build-wasm.sh
 
-pnpm --dir .flair --filter flair install --frozen-lockfile
+pnpm --dir .flair --filter 'flair-site...' install --frozen-lockfile
 pnpm --dir .flair --filter flair build
 echo "flair $(git -C .flair rev-parse --short HEAD)"

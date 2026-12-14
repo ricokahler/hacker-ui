@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { alert } from '../alert.js';
-import type { RecipeVariants } from '../recipe.js';
+import type { VariantProps } from '../recipe.js';
 import { withClass, type Tinted } from './withClass.js';
 
 /**
@@ -8,7 +8,7 @@ import { withClass, type Tinted } from './withClass.js';
  * the others; pass `role` to choose. Mount it with its words so screen
  * readers announce them once.
  */
-export function Alert({ tone, ...props }: ComponentProps<'div'> & RecipeVariants<typeof alert> & Tinted) {
+export function Alert({ tone, ...props }: ComponentProps<'div'> & VariantProps<typeof alert> & Tinted) {
   return <div role={tone === 'danger' ? 'alert' : 'status'} {...withClass(alert({ tone }).root, props)} />;
 }
 

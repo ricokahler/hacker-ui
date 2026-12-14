@@ -1,6 +1,8 @@
-# hacker-ui.com: Flair built at the pinned commit (the build image has rustup), then the package and the site.
+# https://hacker-ui.netlify.app: HackerUI's site at /, Flair's at /flair/, and
+# both packages as tarballs, all from the Flair commit pinned in
+# scripts/setup-flair.sh. The build image has rustup; see that script.
 [build]
-  command = "scripts/setup-flair.sh && pnpm install --frozen-lockfile && pnpm build"
+  command = "sh scripts/build-site.sh"
   publish = "site/dist"
 
 [build.environment]

@@ -1,9 +1,9 @@
 import { createContext, use, type ComponentProps } from 'react';
 import { navList } from '../navList.js';
-import type { RecipeVariants } from '../recipe.js';
+import type { VariantProps } from '../recipe.js';
 import { withClass, type Tinted } from './withClass.js';
 
-type Orientation = RecipeVariants<typeof navList>;
+type Orientation = VariantProps<typeof navList>;
 
 const OrientationContext = createContext<Orientation>({});
 

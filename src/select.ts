@@ -1,6 +1,6 @@
 import { css } from 'flair';
 import { input, inputSizes } from './input.js';
-import { recipe, type RecipeVariants } from './recipe.js';
+import { recipe, type VariantProps } from './recipe.js';
 import { t } from './theme.js';
 
 // Two half squares make the caret, so it follows the text color.
@@ -25,4 +25,4 @@ export const select = recipe({
   defaultVariants: { size: 'md' },
 });
 
-export type SelectOptions = RecipeVariants<typeof select>;
+export type SelectOptions = VariantProps<typeof select>;

@@ -1,5 +1,5 @@
 import { css } from 'flair';
-import { recipe, type RecipeVariants } from './recipe.js';
+import { recipe, type VariantProps } from './recipe.js';
 import { t } from './theme.js';
 
 const base = css`
@@ -62,4 +62,4 @@ export const table = recipe({
   defaultVariants: { striped: false },
 });
 
-export type TableOptions = RecipeVariants<typeof table>;
+export type TableOptions = VariantProps<typeof table>;
