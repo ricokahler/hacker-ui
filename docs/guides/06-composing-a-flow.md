@@ -178,7 +178,7 @@ export function InviteFlow() {
 2. **Conflicting input (duplicate entry).** Reject duplicates before adding a second row. Set `emailError` on `<Field>`, keep the entered email so the user can edit it, move focus back to the input, and optionally mount `<Alert tone="warning">`.
 3. **Failure (simulated local error).** When a simulated failure triggers, mount `<Alert tone="danger">` (`role="alert"`) and do **not** clear the form fields, so the user can retry without retyping.
 4. **Interruption (reload mid-edit).** Save draft fields, records, and toolbar preferences (`tint`, `scheme`, `size`, `variant`) to `localStorage` inside a `try/catch` block so a mid-edit reload restores the user's work.
-5. **Stale or malformed saved prefs.** Never trust raw JSON from `localStorage`. Validate every saved variant against the recipe's own `variantKeys` (`button.variantKeys.variant`, `textInput.variantKeys.size` from `src/recipe.ts`) and validate CSS colors with `CSS.supports('color', value)`; fall back to defaults when parsing fails or a stored key is unrecognized:
+5. **Stale or malformed saved prefs.** Never trust raw JSON from `localStorage`. Validate every saved variant against the recipe's own `variantKeys` (`button.variantKeys.variant`, `textInput.variantKeys.size`) and validate CSS colors with `CSS.supports('color', value)`; fall back to defaults when parsing fails or a stored key is unrecognized:
 
 ```ts
 import { button, textInput } from 'hacker-ui';

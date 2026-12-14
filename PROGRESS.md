@@ -12,16 +12,16 @@ Siblings: https://color2k.com · https://github.com/ricokahler/flair
 
 | Stage | State |
 | --- | --- |
-| 1 Job | spec written; workbench in progress (site worker) |
+| 1 Job | workbench live: invalid → recover → commit locally → record → copy source |
 | 2 Value | trade-offs in README and Get Started |
 | 3 Language | done: every component on Flair's recipe/slotRecipe; 5 new primitives; Field wiring |
 | 4 Access | Netlify build serves `/`, `/flair/`, both tarballs; install verified in a clean app |
-| 5 Surfacing | use-case spec and eval written; workbench and its browser tests in progress |
-| 6 Completeness | package tests 11/11; site tests and screenshots pending |
+| 5 Surfacing | workbench and its browser tests landed; review fixes (320px overflow, hero controls, wordmark) in progress |
+| 6 Completeness | 57/57 tests (11 package, 46 site); Sol review pass 1 running |
 
-Flair is pinned at `e2ef7bd` (provisional). The next pin moves
-`variantKeys`, `defaultVariants`, `slots`, `VariantKeys`, `Recipe` and
-`SlotRecipe` into Flair; then `src/recipe.ts` becomes a re-export.
+Flair is pinned in `scripts/setup-flair.sh` (currently `e3cf477`, which
+ships `recipe`, `slotRecipe` and their run-time metadata). The final pin
+follows when Flair merges.
 
 ## Baseline (28a4239, measured 2026-12-13 on mini)
 
@@ -170,6 +170,14 @@ extended; build and real screenshots are checked before each report.
 
 ### Outcomes
 
+- 2026-12-14: Flair `e3cf477`: the shim is gone; components import
+  `recipe`/`slotRecipe` from `flair`, which attaches `variantKeys`,
+  `defaultVariants` and `slots`. Site landed (site worker): toolbar, live
+  hero, invite workbench, rendered docs, a reference section per primitive
+  with pickers generated from `variantKeys`; 46 site tests for the §5 eval.
+  Site CSS 39.1 kB (7.7 kB gz), JS 359 kB (112 kB gz); `pnpm test` 60 s;
+  `build-site.sh` 5 s warm. Get Started now leads with install and a first
+  screen; the pin lives only in the script.
 - 2026-12-14: Docs (Gemini 4 Neon): `docs/get-started.md` and seven guides,
   each checked against the code. Two findings fixed: React `Field` now keeps
   a control's own `id` and points the label at it; this file named an `info`

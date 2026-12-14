@@ -19,7 +19,7 @@ The only extra export in `hacker-ui/react` is `Switch` (`src/react/Switch.tsx`),
 
 ## Reading recipe metadata
 
-Every component export in `src/index.ts` is a `Recipe` or `SlotRecipe` (`src/recipe.ts`). Agents and tools can read valid variant values, defaults, and slot names directly from the exported function instead of inferring them from CSS:
+Every component export in `src/index.ts` is a Flair `Recipe` or `SlotRecipe`, made with `recipe` or `slotRecipe` from `flair`. Agents and tools can read valid variant values, defaults, and slot names directly from the exported function instead of inferring them from CSS:
 
 ```ts
 import { alert, button, field, navList } from 'hacker-ui';
@@ -35,7 +35,7 @@ field.slots;            // ['root', 'label', 'hint', 'error']
 navList.variantKeys;    // { orientation: ['vertical', 'horizontal'] }
 ```
 
-Use `VariantProps<typeof fn>` (`src/recipe.ts`, re-exported from `flair`) to type props when building a thin wrapper around a HackerUI recipe.
+Use `VariantProps<typeof fn>` (from `flair`, and re-exported as a type by `hacker-ui`) to type props when building a thin wrapper around a HackerUI recipe.
 
 ## Hard rules to follow
 

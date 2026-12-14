@@ -1,15 +1,15 @@
 # Recipes, parts, and variants
 
-Every component in HackerUI is either a `recipe` (one element) or a `slotRecipe` (multiple parts) defined with `src/recipe.ts`, giving plain markup, React wrappers, and tools one uniform contract.
+Every component in HackerUI is either a `recipe` (one element) or a `slotRecipe` (multiple parts) made with Flair's `recipe` and `slotRecipe`, giving plain markup, React wrappers, and tools one uniform contract.
 
 ## `recipe` vs `slotRecipe`
 
-Both functions live in `src/recipe.ts` and are exported from `hacker-ui` (`src/index.ts`). `src/recipe.ts` wraps Flair's `recipe` and `slotRecipe` (`.flair/packages/flair/src/recipe.ts`) to keep variant metadata readable at run time without changing how Flair chooses classes.
+Both functions come from `flair` (`.flair/packages/flair/src/recipe.ts`); each component in `src/*.ts` imports them directly. Flair keeps the variant metadata readable at run time, so `hacker-ui` adds nothing on top.
 
 - `recipe({ base, variants, defaultVariants, compoundVariants })` returns a function `(options?) => string`. Call it with no arguments for defaults (`anchor()`, `button()`, `textInput()`), pass a variant selection (`button({ variant: 'filled', size: 'sm' })`), or append a trailing `className` (`button({ variant: 'filled', className: myClass })`). Passing `null` for a variant omits even its default.
 - `slotRecipe({ slots, base, variants, defaultVariants, compoundVariants })` returns a function `(options?) => Record<S, string>`. Call it to get one class string per named part (`field().root`, `alert({ tone: 'danger' }).title`, `navList({ orientation: 'horizontal' }).link`). Passing a `className` string appends to the first slot (`root`); passing an object (`{ root, title }`) appends to the named slots.
 
-`src/recipe.ts` attaches runtime metadata to every returned function:
+Flair attaches runtime metadata to every returned function:
 
 - `fn.variantKeys`: an object mapping each variant name to the array of valid string keys (for example, `button.variantKeys` is `{ variant: ['filled', 'outlined', 'ghost'], size: ['sm', 'md', 'lg'], icon: ['true', 'false'] }`).
 - `fn.defaultVariants`: the default selection object (`button.defaultVariants` is `{ variant: 'outlined', size: 'md', icon: false }`).
@@ -17,7 +17,7 @@ Both functions live in `src/recipe.ts` and are exported from `hacker-ui` (`src/i
 
 ### Boolean variants and TypeScript types
 
-In Flair's recipe types (`.flair/packages/flair/src/recipe.ts`), a variant whose keys are `'true'` and `'false'` accepts booleans (`button({ icon: true })`, `table({ striped: true })`). Use `VariantProps<typeof fn>` (re-exported from `flair` in `src/recipe.ts` and `src/index.ts`) to derive the typed selection object without `className` for wrapper props (`src/button.ts`, `src/select.ts`, `src/table.ts`, `src/textInput.ts`):
+In Flair's recipe types (`.flair/packages/flair/src/recipe.ts`), a variant whose keys are `'true'` and `'false'` accepts booleans (`button({ icon: true })`, `table({ striped: true })`). Use `VariantProps<typeof fn>` (from `flair`, re-exported as a type in `src/index.ts`) to derive the typed selection object without `className` for wrapper props (`src/button.ts`, `src/select.ts`, `src/table.ts`, `src/textInput.ts`):
 
 ```ts
 import { button, type VariantProps } from 'hacker-ui';
