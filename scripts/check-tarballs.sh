@@ -7,7 +7,7 @@ has() {
   tar -tzf "$1" | grep -qx "package/$2" || { echo "check-tarballs: $1 has no $2" >&2; exit 1; }
 }
 
-for file in package.json llms.txt dist/index.js dist/index.d.ts dist/recipe.js dist/react/index.js dist/react/index.d.ts; do
+for file in package.json llms.txt dist/index.js dist/index.d.ts dist/field.js dist/react/index.js dist/react/index.d.ts; do
   has "$out/hacker-ui.tgz" "$file"
 done
 for file in package.json compiler.wasm dist/index.js dist/static.js dist/vite.js; do

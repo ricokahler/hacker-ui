@@ -58,6 +58,11 @@ const option = css`
     opacity: 0.45;
     cursor: not-allowed;
   }
+
+  @media (pointer: coarse) {
+    min-width: ${t.control.lg};
+    min-height: ${t.control.lg};
+  }
 `;
 
 const size = {

@@ -87,8 +87,7 @@ const f = field();
 form.innerHTML = `
   <div class="${f.root}">
     <label class="${f.label}" for="name">Project name</label>
-    <input class="${textInput()}" id="name" required
-      aria-describedby="name-hint name-error" aria-errormessage="name-error">
+    <input class="${textInput()}" id="name" required aria-describedby="name-hint">
     <p class="${f.hint}" id="name-hint">Lowercase letters and dashes.</p>
     <p class="${f.error}" id="name-error">Enter a project name.</p>
   </div>
@@ -96,7 +95,7 @@ form.innerHTML = `
 `;
 ```
 
-The error part stays hidden until the input is invalid: after the browser's own validation fails (`:user-invalid`), or once you set `aria-invalid="true"`. On submit, move focus to the first invalid field so its error is read out.
+The error part stays hidden until the input is invalid: after the browser's own validation fails (`:user-invalid`), or once you set `aria-invalid="true"`. When your script finds the error, also add `name-error` to `aria-describedby` and set `aria-errormessage="name-error"`, and remove them once it is fixed: a hidden element named by `aria-describedby` is still read. On submit, move focus to the first invalid field so its error is read out.
 
 ## Tint and scheme
 

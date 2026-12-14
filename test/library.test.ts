@@ -95,6 +95,12 @@ describe('React wires what plain markup writes by hand', () => {
     assert.equal(attrs('label').for, 'email');
   });
 
+  test('a control nested in a custom component is still named by the label', () => {
+    const WorkEmail = () => h(react.TextInput, { id: 'work-email' });
+    const { attrs } = render(h(Field, { label: 'Email' }, h(WorkEmail)));
+    assert.equal(attrs('label').for, attrs('input').id);
+  });
+
   test('Select, TextArea and Switch take the field wiring too', () => {
     for (const control of [react.Select, react.TextArea, react.Switch] as const) {
       const { html } = render(h(Field, { label: 'L', error: 'E' }, h(control as any, {})));

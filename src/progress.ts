@@ -2,7 +2,8 @@ import { css, recipe } from 'flair';
 import { t } from './theme.js';
 
 // A native <progress>: with a value it is determinate, without one the
-// browser reports :indeterminate and the bar sweeps.
+// browser reports :indeterminate and the bar sweeps. The fill is the accent
+// as readable text, so even a white or black tint stands out from the track.
 const base = css`
   appearance: none;
   display: block;
@@ -13,24 +14,24 @@ const base = css`
   border-radius: ${t.radius};
   overflow: hidden;
   background: ${t.color.accentSoft};
-  color: ${t.color.accent};
+  color: ${t.color.accentText};
 
   &::-webkit-progress-bar {
     background: transparent;
   }
 
   &::-webkit-progress-value {
-    background: ${t.color.accent};
+    background: ${t.color.accentText};
     transition: inline-size ${t.duration};
   }
 
   &::-moz-progress-bar {
-    background: ${t.color.accent};
+    background: ${t.color.accentText};
   }
 
   &:indeterminate {
     background:
-      linear-gradient(90deg, transparent, ${t.color.accent} 30% 50%, transparent 80%) no-repeat 0 0 / 40% 100%,
+      linear-gradient(90deg, transparent, ${t.color.accentText} 30% 50%, transparent 80%) no-repeat 0 0 / 40% 100%,
       ${t.color.accentSoft};
     animation: hui-sweep 1.2s linear infinite;
   }

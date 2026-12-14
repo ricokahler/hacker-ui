@@ -14,7 +14,7 @@ import { button, field, textInput } from 'hacker-ui';
 const f = field();
 <div class={f.root}>
   <label class={f.label} for="email">Email</label>
-  <input id="email" class={textInput()} type="email" required aria-describedby="email-error" />
+  <input id="email" class={textInput()} type="email" required aria-invalid="true" aria-describedby="email-error" />
   <p id="email-error" class={f.error}>Enter an email like ada@example.com.</p>
 </div>
 <button class={button({ variant: 'filled' })}>Invite</button>

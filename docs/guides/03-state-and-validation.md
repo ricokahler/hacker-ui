@@ -72,8 +72,7 @@ const inputClass = textInput();
     name="email"
     type="email"
     required
-    aria-describedby="invite-email-hint invite-email-error"
-    aria-errormessage="invite-email-error"
+    aria-describedby="invite-email-hint"
     class="/* inputClass */"
   />
   <p id="invite-email-hint" class="/* f.hint */">Invites stay local in this demo.</p>
@@ -82,6 +81,16 @@ const inputClass = textInput();
 ```
 
 `src/field.ts` hides the error paragraph with `.${root}:not(:has(:user-invalid, [aria-invalid='true'])) > & { display: none; }`. While the input is valid, the error stays hidden. When native validation fails after interaction (`:user-invalid`) or your script sets `aria-invalid="true"`, the input border turns `t.color.danger` and the error paragraph appears with its icon.
+
+Point the description at the error only while it shows. Browsers read a hidden element that `aria-describedby` names, so an error id listed on a valid input is announced anyway. When your script finds the error, set all three together, and remove them when it is fixed:
+
+```ts
+input.setAttribute('aria-invalid', 'true');
+input.setAttribute('aria-describedby', 'invite-email-hint invite-email-error');
+input.setAttribute('aria-errormessage', 'invite-email-error');
+```
+
+React `Field` does this for you: it renders the error, and adds its id, only while `error` is set.
 
 For a group of radios or checkboxes in plain markup, put `f.root` on `<fieldset>` and `f.label` on `<legend>`:
 

@@ -98,12 +98,15 @@ any element; it sets the scheme and paints that element.
 (`<label>`), `hint` (`<p>`), `error` (`<p>`). The error part shows only while
 the control is invalid: after native validation fails (`:user-invalid`), or
 when the app sets `aria-invalid="true"`. A `required` control marks its label.
-In plain markup, point the control's `aria-describedby` at the hint and the
-error, and its `aria-errormessage` at the error.
+In plain markup, point the control's `aria-describedby` at the hint. When the
+app finds an error, set `aria-invalid="true"`, add the error's id to
+`aria-describedby` and point `aria-errormessage` at it; remove all three when
+it is fixed (a hidden element named by `aria-describedby` is still read).
 
 React `<Field label hint error>` takes one control (TextInput, TextArea,
 Select, Checkbox, Switch) and wires its `id`, `aria-describedby`,
-`aria-invalid` and `aria-errormessage`; the control's own props win.
+`aria-invalid` and `aria-errormessage`. The field's id always reaches the
+control, so the label names it; the control's other props win.
 `useField(props)` gives a custom control the same wiring.
 
 ```tsx
@@ -113,7 +116,7 @@ Select, Checkbox, Switch) and wires its `id`, `aria-describedby`,
 
 <div class={f.root}>
   <label class={f.label} for="email">Email</label>
-  <input id="email" class={textInput()} type="email" required aria-describedby="email-hint email-error" aria-errormessage="email-error" />
+  <input id="email" class={textInput()} type="email" required aria-invalid="true" aria-describedby="email-hint email-error" aria-errormessage="email-error" />
   <p id="email-hint" class={f.hint}>We only use it to sign you in.</p>
   <p id="email-error" class={f.error}>Enter an email like ada@example.com.</p>
 </div>
