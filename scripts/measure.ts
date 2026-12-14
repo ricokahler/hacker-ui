@@ -37,7 +37,8 @@ export async function measure(root: string, cssTarget: string[]): Promise<Facts>
   const css = output.filter((file) => file.fileName.endsWith('.css')).map((file) => file.source);
   const js = output.map((file) => file.code ?? '');
   return {
-    components: output.find((file) => file.name === 'react')!.exports!.length,
+    // The class entry's exports, less the theme and its three layers.
+    components: output.find((file) => file.name === 'index')!.exports!.filter((name) => !['t', 'tint', 'dark', 'light'].includes(name)).length,
     css: gzipSync(css.join('')).length,
     js: gzipSync(js.join('')).length,
   };

@@ -16,7 +16,7 @@ export default function Example() {
           Duplicate <kbd>D</kbd>
         </Menu.Item>
         <hr />
-        <a className={menu.item} href="#menu">
+        <a className={menu().item} href="#menu">
           Settings
         </a>
       </Menu.List>

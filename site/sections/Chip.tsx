@@ -1,3 +1,4 @@
+import { chip as api } from 'hacker-ui';
 import { chip, t } from 'hacker-ui';
 import { Chip } from 'hacker-ui/react';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { Row } from '../Section';
 function Filters() {
   const [on, setOn] = useState('Open');
   return ['Open', 'Merged', 'Closed'].map((name) => (
-    <button key={name} className={chip.root} aria-pressed={on === name} onClick={() => setOn(name)}>
+    <button key={name} className={chip().root} aria-pressed={on === name} onClick={() => setOn(name)}>
       {name}
     </button>
   ));
@@ -45,6 +46,8 @@ function Demo() {
 export const chipSection = {
   id: 'chip',
   title: 'Chip',
+  group: 'Data',
+  api: ['chip', api] as const,
   summary: 'A small label for status, filters and tags. On a button it is clickable; with a remove button inside it is removable.',
   code,
   Demo,

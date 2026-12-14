@@ -1,15 +1,31 @@
+import { button as api } from 'hacker-ui';
 import { button, t } from 'hacker-ui';
 import { Button } from 'hacker-ui/react';
 import Example from '../examples/Button';
 import code from '../examples/Button.tsx?raw';
 import { Download, Plus, Sliders } from '../icons';
-import { Row } from '../Section';
+import { Row, Variants } from '../Section';
 
 function Demo() {
   return (
     <>
       <Row label="Variants">
         <Example />
+      </Row>
+      <Row label="Pick" layout="block">
+        <Variants name="button" recipe={api}>
+          {({ variant, size, icon }) =>
+            icon ? (
+              <Button variant={variant as 'filled'} size={size as 'md'} icon aria-label="Add">
+                <Plus />
+              </Button>
+            ) : (
+              <Button variant={variant as 'filled'} size={size as 'md'}>
+                <Download /> Download
+              </Button>
+            )
+          }
+        </Variants>
       </Row>
       <Row label="Sizes">
         <Button size="sm">Small</Button>
@@ -46,8 +62,8 @@ function Demo() {
         </Button>
       </Row>
       <Row label="On a link">
-        <a className={button({ variant: 'filled' })} href="#install">
-          Install
+        <a className={button({ variant: 'filled' })} href="#workbench">
+          Try it
         </a>
         <a className={button({ variant: 'ghost' })} href="https://github.com/ricokahler/hacker-ui">
           Source
@@ -69,6 +85,8 @@ function Demo() {
 export const buttonSection = {
   id: 'button',
   title: 'Button',
+  group: 'Actions',
+  api: ['button', api] as const,
   summary: 'Filled for the main action, outlined for the rest, ghost for the quiet ones. Three sizes, square icon buttons, and the same look on a link.',
   code,
   Demo,

@@ -1,9 +1,10 @@
+import { textInput as api } from 'hacker-ui';
 import { css } from 'flair';
 import { t } from 'hacker-ui';
 import { Button, TextInput } from 'hacker-ui/react';
 import Example from '../examples/TextInput';
 import code from '../examples/TextInput.tsx?raw';
-import { Row } from '../Section';
+import { Row, Variants } from '../Section';
 
 const joined = css`
   display: flex;
@@ -17,6 +18,11 @@ function Demo() {
     <>
       <Row label="Default" layout="columns">
         <Example />
+      </Row>
+      <Row label="Pick" layout="block">
+        <Variants name="textInput" recipe={api}>
+          {({ size }) => <TextInput size={size as 'md'} placeholder="you@example.com" aria-label="Email" />}
+        </Variants>
       </Row>
       <Row label="Sizes" layout="stack">
         {(['sm', 'md', 'lg'] as const).map((size) => (
@@ -41,6 +47,8 @@ function Demo() {
 export const textInputSection = {
   id: 'text-input',
   title: 'Text input',
+  group: 'Forms',
+  api: ['textInput', api] as const,
   summary: 'For every text type of input. Its three heights are the button heights, so a field and a button line up.',
   code,
   Demo,

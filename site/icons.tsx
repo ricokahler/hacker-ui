@@ -76,3 +76,34 @@ export const ChevronRight = () => (
     <path d="m6 4 4 4-4 4" />
   </Icon>
 );
+
+export const Sun = () => (
+  <Icon>
+    <circle cx="8" cy="8" r="2.75" />
+    <path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M3.4 12.6l1.25-1.25M11.35 4.65l1.25-1.25" />
+  </Icon>
+);
+
+export const Moon = () => (
+  <Icon>
+    <path d="M13.5 9.75A5.75 5.75 0 0 1 6.25 2.5a5.75 5.75 0 1 0 7.25 7.25Z" />
+  </Icon>
+);
+
+export const Monitor = () => (
+  <Icon>
+    <path d="M1.75 2.75h12.5v8H1.75zM5.5 14h5M8 10.75V14" />
+  </Icon>
+);
+
+export const MenuIcon = () => (
+  <Icon>
+    <path d="M2 4h12M2 8h12M2 12h12" />
+  </Icon>
+);
+
+export const ArrowRight = () => (
+  <Icon>
+    <path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" />
+  </Icon>
+);

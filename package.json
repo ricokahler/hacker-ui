@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/ricokahler/hacker-ui.git"
   },
-  "homepage": "https://hacker-ui.com",
+  "homepage": "https://hacker-ui.netlify.app/",
   "type": "module",
   "sideEffects": true,
   "exports": {

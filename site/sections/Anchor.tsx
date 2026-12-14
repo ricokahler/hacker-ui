@@ -1,3 +1,4 @@
+import { anchor as api } from 'hacker-ui';
 import { t } from 'hacker-ui';
 import { Anchor } from 'hacker-ui/react';
 import Example from '../examples/Anchor';
@@ -25,6 +26,8 @@ function Demo() {
 export const anchorSection = {
   id: 'anchor',
   title: 'Anchor',
+  group: 'Actions',
+  api: ['anchor', api] as const,
   summary: 'A text link in the accent, made readable on the page whatever the accent is.',
   code,
   Demo,

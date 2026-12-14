@@ -1,3 +1,4 @@
+import { tooltip as api } from 'hacker-ui';
 import { Button, Tooltip } from 'hacker-ui/react';
 import Example from '../examples/Tooltip';
 import code from '../examples/Tooltip.tsx?raw';
@@ -27,6 +28,8 @@ function Demo() {
 export const tooltipSection = {
   id: 'tooltip',
   title: 'Tooltip',
+  group: 'Feedback',
+  api: ['tooltip', api] as const,
   summary: 'A hint that shows on hover and on keyboard focus. It describes the control, which keeps its own accessible name.',
   code,
   Demo,

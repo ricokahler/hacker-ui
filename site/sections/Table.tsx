@@ -1,7 +1,8 @@
+import { table as api } from 'hacker-ui';
 import { Table } from 'hacker-ui/react';
 import Example from '../examples/Table';
 import code from '../examples/Table.tsx?raw';
-import { Row } from '../Section';
+import { Row, Variants } from '../Section';
 
 const builds = [
   ['#1284', 'main', 'Passed', '1m 12s', '2.1 MB'],
@@ -15,6 +16,30 @@ function Demo() {
     <>
       <Row label="Plain" layout="block">
         <Example />
+      </Row>
+      <Row label="Pick" layout="block">
+        <Variants name="table" recipe={api}>
+          {({ striped }) => (
+            <Table striped={striped as boolean}>
+              <thead>
+                <tr>
+                  <th>Build</th>
+                  <th>Branch</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {builds.slice(0, 3).map((build) => (
+                  <tr key={build[0]}>
+                    {build.slice(0, 3).map((cell, index) => (
+                      <td key={index}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Variants>
       </Row>
       <Row label="Striped" layout="block">
         <Table striped>
@@ -45,6 +70,8 @@ function Demo() {
 export const tableSection = {
   id: 'table',
   title: 'Table',
+  group: 'Data',
+  api: ['table', api] as const,
   summary: 'A native table, plain or striped, in a container that scrolls sideways instead of the page.',
   code,
   Demo,

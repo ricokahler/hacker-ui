@@ -1,3 +1,4 @@
+import { radio as api } from 'hacker-ui';
 import { Radio } from 'hacker-ui/react';
 import Example from '../examples/Radio';
 import code from '../examples/Radio.tsx?raw';
@@ -30,6 +31,8 @@ function Demo() {
 export const radioSection = {
   id: 'radio',
   title: 'Radio',
+  group: 'Forms',
+  api: ['radio', api] as const,
   summary: 'A native radio button. Radios with one name form a group, and the arrow keys move through it.',
   code,
   Demo,

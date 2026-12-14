@@ -1,3 +1,4 @@
+import { checkbox as api } from 'hacker-ui';
 import { t } from 'hacker-ui';
 import { Switch } from 'hacker-ui/react';
 import Example from '../examples/Switch';
@@ -28,6 +29,8 @@ function Demo() {
 export const switchSection = {
   id: 'switch',
   title: 'Switch',
+  group: 'Forms',
+  api: ['checkbox', api] as const,
   summary: 'A checkbox with role="switch", for settings that apply at once. The checkbox class draws it.',
   code,
   Demo,

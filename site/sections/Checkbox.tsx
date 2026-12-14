@@ -1,3 +1,4 @@
+import { checkbox as api } from 'hacker-ui';
 import { Checkbox } from 'hacker-ui/react';
 import Example from '../examples/Checkbox';
 import code from '../examples/Checkbox.tsx?raw';
@@ -38,6 +39,8 @@ function Demo() {
 export const checkboxSection = {
   id: 'checkbox',
   title: 'Checkbox',
+  group: 'Forms',
+  api: ['checkbox', api] as const,
   summary: 'A native checkbox drawn in CSS: on, off, mixed, invalid and disabled. Inside a label it lines up with the text.',
   code,
   Demo,

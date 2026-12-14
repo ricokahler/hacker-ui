@@ -1,3 +1,4 @@
+import { textArea as api } from 'hacker-ui';
 import { TextArea } from 'hacker-ui/react';
 import Example from '../examples/TextArea';
 import code from '../examples/TextArea.tsx?raw';
@@ -21,6 +22,8 @@ function Demo() {
 export const textAreaSection = {
   id: 'text-area',
   title: 'Text area',
+  group: 'Forms',
+  api: ['textArea', api] as const,
   summary: 'A textarea that grows with its content. Browsers without field-sizing show a fixed one the user can resize.',
   code,
   Demo,

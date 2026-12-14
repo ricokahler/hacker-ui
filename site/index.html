@@ -1,25 +1,48 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="site-paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="HackerUI is a design system that blends in and looks good. Its brand is no brand." />
+    <title>HackerUI: a design system that blends in</title>
+    <meta
+      name="description"
+      content="HackerUI is a design system of class strings for native HTML, styled by Flair. Pick a color and every control follows it, readable in light and dark. Try the working form, then copy its source."
+    />
+    <link rel="canonical" href="https://hacker-ui.netlify.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HackerUI" />
+    <meta property="og:title" content="HackerUI: a design system that blends in" />
+    <meta property="og:url" content="https://hacker-ui.netlify.app/" />
+    <meta
+      property="og:description"
+      content="A design system of class strings for native HTML. Its brand is no brand: pick a color and every control follows it."
+    />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="data:," />
-    <title>HackerUI</title>
     <script>
-      // The theme strip's saved choice (ThemeStrip.tsx), applied before first
-      // paint. The meta tag sets the page's scheme before any CSS has loaded.
+      // The saved prefs (store.ts), applied before first paint. A stale,
+      // malformed or unreadable value leaves the defaults in place.
       try {
-        var saved = JSON.parse(localStorage.getItem('hacker-ui:theme') || '{}');
+        var saved = JSON.parse(localStorage.getItem('hacker-ui:prefs:v2') || 'null');
         var html = document.documentElement;
-        if (saved.scheme) {
-          html.classList.add('hui-' + saved.scheme);
-          document.querySelector('meta[name="color-scheme"]').content = saved.scheme;
-        }
-        if (saved.accent) {
-          html.classList.add('hui-tint');
-          html.style.setProperty('--tint', saved.accent);
+        if (saved && typeof saved === 'object') {
+          if (saved.scheme === 'dark' || saved.scheme === 'light') {
+            html.classList.add('hui-' + saved.scheme);
+            document.querySelector('meta[name="color-scheme"]').content = saved.scheme;
+          }
+          var tint = saved.tint;
+          if (
+            typeof tint === 'string' &&
+            tint.length <= 64 &&
+            !/url|var|\(\s*\)/i.test(tint) &&
+            CSS.supports('color', tint)
+          ) {
+            html.classList.add('hui-tint');
+            html.style.setProperty('--tint', tint);
+          }
         }
       } catch (error) {}
     </script>

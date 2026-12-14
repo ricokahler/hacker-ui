@@ -1,7 +1,8 @@
+import { select as api } from 'hacker-ui';
 import { Select } from 'hacker-ui/react';
 import Example from '../examples/Select';
 import code from '../examples/Select.tsx?raw';
-import { Row } from '../Section';
+import { Row, Variants } from '../Section';
 
 const options = (
   <>
@@ -15,6 +16,15 @@ function Demo() {
     <>
       <Row label="Default" layout="columns">
         <Example />
+      </Row>
+      <Row label="Pick" layout="block">
+        <Variants name="select" recipe={api}>
+          {({ size }) => (
+            <Select size={size as 'md'} aria-label="Region">
+              {options}
+            </Select>
+          )}
+        </Variants>
       </Row>
       <Row label="Sizes" layout="stack">
         <Select size="sm" aria-label="Region, small">
@@ -40,6 +50,8 @@ function Demo() {
 export const selectSection = {
   id: 'select',
   title: 'Select',
+  group: 'Forms',
+  api: ['select', api] as const,
   summary: 'The native select, drawn to match the text input. The list of options is the platform’s own.',
   code,
   Demo,
