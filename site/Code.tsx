@@ -57,6 +57,8 @@ export async function copyText(text: string) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
+    // Selecting the fallback textarea moves focus; give it back afterwards.
+    const active = document.activeElement as HTMLElement | null;
     const area = document.createElement('textarea');
     area.value = text;
     area.setAttribute('readonly', '');
@@ -66,6 +68,7 @@ export async function copyText(text: string) {
     area.select();
     const done = document.execCommand('copy');
     area.remove();
+    active?.focus();
     return done;
   }
 }

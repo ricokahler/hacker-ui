@@ -87,10 +87,12 @@ export type MarkdownProps = {
   doc: string;
   /** Prefixes heading ids, so two docs never share one. */
   idPrefix: string;
+  /** Extra anchors for old links: a heading's slug to the id that should land on it. */
+  aliases?: Record<string, string>;
 };
 
 /** A parsed doc, without its title: the section around it shows that. */
-export function Markdown({ blocks, doc, idPrefix }: MarkdownProps) {
+export function Markdown({ blocks, doc, idPrefix, aliases = {} }: MarkdownProps) {
   let titled = false;
   return (
     <div className={prose}>
@@ -104,6 +106,7 @@ export function Markdown({ blocks, doc, idPrefix }: MarkdownProps) {
             const Heading = block.level === 3 ? 'h4' : 'h3';
             return (
               <Heading key={index} id={`${idPrefix}-${block.id}`}>
+                {aliases[block.id] && <span id={aliases[block.id]} />}
                 <Inlines nodes={block.children} doc={doc} />
               </Heading>
             );

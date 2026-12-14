@@ -1,7 +1,7 @@
 import { css } from 'flair';
 import { t } from 'hacker-ui';
 import { Button, Drawer } from 'hacker-ui/react';
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { Docs } from './Docs';
 import { Footer } from './Footer';
 import { Hero } from './Hero';
@@ -111,6 +111,32 @@ const drawerNav = css`
 export function App() {
   const current = useCurrentSection();
   const [menu, setMenu] = useState(false);
+
+  // A link straight to a section: the browser tries to scroll before React
+  // has drawn it, and the display font moves things once it loads. So go to
+  // the target once more after both, without taking focus.
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    let cancelled = false;
+    const settle = () => {
+      if (cancelled) return;
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+    };
+    settle();
+    document.fonts?.ready.then(settle, settle);
+    // Scrolling by hand first means the person has moved on.
+    const stop = () => (cancelled = true);
+    addEventListener('wheel', stop, { once: true, passive: true });
+    addEventListener('touchmove', stop, { once: true, passive: true });
+    addEventListener('keydown', stop, { once: true });
+    return () => {
+      cancelled = true;
+      removeEventListener('wheel', stop);
+      removeEventListener('touchmove', stop);
+      removeEventListener('keydown', stop);
+    };
+  }, []);
 
   // From the menu sheet: close it, then go to the section and put focus on
   // its heading, so the next Tab continues from there.

@@ -34,12 +34,9 @@
             document.querySelector('meta[name="color-scheme"]').content = saved.scheme;
           }
           var tint = saved.tint;
-          if (
-            typeof tint === 'string' &&
-            tint.length <= 64 &&
-            !/url|var|\(\s*\)/i.test(tint) &&
-            CSS.supports('color', tint)
-          ) {
+          // A preset or an opaque hex color, as isTint in store.ts accepts.
+          var presets = ['tomato', '#ffb000', '#ffff00', '#00a36c', '#0047ab', '#7c3aed', '#ff3d8b'];
+          if (typeof tint === 'string' && (presets.indexOf(tint) >= 0 || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(tint))) {
             html.classList.add('hui-tint');
             html.style.setProperty('--tint', tint);
           }

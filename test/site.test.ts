@@ -223,6 +223,9 @@ describe('saved prefs', () => {
     'a tint that fetches': '{"scheme":"dark","tint":"url(https://example.com/x)"}',
     'a tint that is a variable': '{"tint":"var(--color-danger)"}',
     'a tint that is too long': JSON.stringify({ tint: `#${'f'.repeat(80)}` }),
+    'a see-through tint': '{"tint":"transparent"}',
+    'a translucent tint': '{"tint":"#ff000080"}',
+    'a named color that is not a preset': '{"tint":"rebeccapurple"}',
   };
 
   for (const [name, value] of Object.entries(malformed)) {
@@ -433,8 +436,89 @@ describe('workbench', () => {
     await page.close();
   });
 
-  test('the copied source is the source of the form on screen', async () => {
+  test('two tabs: each save is added to what is stored, and the other tab follows', async () => {
+    const a = await site.page(1440, 900, 'light');
+    const b = await site.tab(a, 1440, 900, 'light');
+    const names = (page: Page) => page.$$eval('#workbench [data-invites] tbody tr td:first-child', (cells) => cells.map((cell) => cell.firstChild!.textContent));
+
+    await a.type(bench('name'), 'Ada Lovelace');
+    await a.type(bench('email'), 'ada@example.com');
+    await clickButton(a, 'Invite', '[data-bench-form]');
+    await a.waitForSelector('#workbench [data-status="saved"]');
+    // Tab B hears of it through the storage event.
+    await b.waitForSelector('#workbench [data-invites]');
+    assert.deepEqual(await names(b), ['Ada Lovelace']);
+
+    await b.type(bench('name'), 'Grace Hopper');
+    await b.type(bench('email'), 'grace@example.com');
+    await clickButton(b, 'Invite', '[data-bench-form]');
+    await b.waitForSelector('#workbench [data-status="saved"]');
+    await a.waitForFunction(() => document.querySelectorAll('#workbench [data-invites] tbody tr').length === 2);
+
+    // A duplicate across tabs is a conflict too: tab B saves Linus, then tab A tries the same address.
+    await b.type(bench('name'), 'Linus');
+    await b.type(bench('email'), 'linus@example.com');
+    await clickButton(b, 'Invite', '[data-bench-form]');
+    await b.waitForFunction(() => document.querySelectorAll('#workbench [data-invites] tbody tr').length === 3);
+    await a.type(bench('name'), 'Linus Again');
+    await a.type(bench('email'), 'linus@example.com');
+    await clickButton(a, 'Invite', '[data-bench-form]');
+    await a.waitForSelector(`${bench('email')}[aria-invalid="true"]`);
+
+    await a.reload({ waitUntil: 'networkidle0' });
+    assert.deepEqual(await names(a), ['Ada Lovelace', 'Grace Hopper', 'Linus']);
+    await b.close();
+    await a.close();
+  });
+
+  test('an address the browser rejects is an error, before any duplicate check', async () => {
     const page = await site.page(1440, 900, 'light');
+    await page.type(bench('name'), 'Ada');
+    await page.type(bench('email'), 'ada@example..com');
+    await clickButton(page, 'Invite', '[data-bench-form]');
+    await page.waitForSelector(`${bench('email')}[aria-invalid="true"]`);
+    assert.equal((await errorOf(page, bench('email'))).errormessage, 'Enter a whole address, like ada@example.com.');
+    assert.equal(await page.$('#workbench [data-status="saved"]'), null);
+    await page.close();
+  });
+
+  test('typing while a save is pending is kept', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await page.type(bench('name'), 'Ada');
+    await page.type(bench('email'), 'ada@example.com');
+    await clickButton(page, 'Invite', '[data-bench-form]');
+    await page.type(bench('note'), 'More to say');
+    await page.waitForSelector('#workbench [data-status="saved"]');
+    const form = await page.$eval('[data-bench-form]', (form) => Object.fromEntries(new FormData(form as HTMLFormElement)));
+    assert.equal(form.note, 'More to say');
+    assert.equal(form.name, 'Ada');
+    await page.close();
+  });
+
+  test('a changed role or notify alone is a draft that survives a reload', async () => {
+    const page = await site.page(390, 844, 'light');
+    await page.click('[data-bench-form] input[name="role"][value="viewer"]');
+    await clickLabel(page, 'Notify them', '[data-bench-form]');
+    await page.reload({ waitUntil: 'networkidle0' });
+    const form = await page.$eval('[data-bench-form]', (form) => Object.fromEntries(new FormData(form as HTMLFormElement)));
+    assert.deepEqual({ role: form.role, notify: form.notify }, { role: 'viewer', notify: undefined });
+    assert.equal((await statusOf(page))?.kind, 'restored');
+    await page.close();
+  });
+
+  test('the invites table is named by its caption', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await clickButton(page, 'Fill in an example', '#workbench');
+    await clickButton(page, 'Invite', '[data-bench-form]');
+    await page.waitForSelector('#workbench [data-invites] table');
+    assert.equal(await page.$eval('#workbench [data-invites] table > caption', (caption) => caption.textContent), 'Invites in this browser');
+    await page.close();
+  });
+
+  test('the copied source is the source of the form on screen, and runs', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await page.click('button[aria-label="Tomato"]');
+    await page.click('input[name="scheme"][value="dark"]');
     await page.click('input[name="bench-size"][value="sm"]');
     await page.click('input[name="bench-emphasis"][value="ghost"]');
     await clickButton(page, 'Invite', '[data-bench-form]'); // errors are part of what is on screen
@@ -456,45 +540,104 @@ describe('workbench', () => {
       return result;
     };
 
-    // Class strings: every element with a class, in order, is the same element on screen.
+    /** Every `${…}` in a template, with its balanced braces. */
+    const interpolations = (text: string) => {
+      const found: { start: number; end: number; expression: string }[] = [];
+      for (let start = text.indexOf('${'); start >= 0; start = text.indexOf('${', start + 2)) {
+        let depth = 1;
+        let end = start + 2;
+        while (depth) depth += { '{': 1, '}': -1 }[text[end++]] ?? 0;
+        found.push({ start, end, expression: text.slice(start + 2, end - 1) });
+      }
+      return found;
+    };
+
+    // Class strings: a JavaScript template literal that parses, imports what it uses, and stops the submit.
     const classes = await copy();
     assert.equal(classes.copied, classes.shown);
-    assert.match(classes.copied, /^import \{ [^}]+ \} from 'hacker-ui';/);
-    const source: { tag: string; expression: string }[] = [];
-    for (const match of classes.copied.matchAll(/<(\w+)\b[^>]*?\sclass=\{/g)) {
-      let depth = 1;
-      let end = match.index + match[0].length;
-      while (depth) depth += { '{': 1, '}': -1 }[classes.copied[end++]] ?? 0;
-      source.push({ tag: match[1], expression: classes.copied.slice(match.index + match[0].length, end - 1) });
-    }
+    assert.match(classes.copied, /^import \{ button, checkbox, dark, field, segmented, textArea, textInput, tint \} from 'hacker-ui';/);
+    assert.doesNotThrow(() => new Function(classes.copied.replace(/^import .*$/m, '')), 'the copy is not valid JavaScript');
+    assert.match(classes.copied, /event\.preventDefault\(\);/);
+    const template = classes.copied.slice(classes.copied.indexOf('host.innerHTML = `') + 18, classes.copied.lastIndexOf('`;'));
+    assert.match(template, /<form novalidate class="\$\{tint\} \$\{dark\}" style="--tint: tomato; display: grid; gap: 20px">/);
+
+    // Each class expression stands for one class string on screen, and no two for the same one.
     const rendered = await page.$$eval('[data-bench-form] [class]', (elements) =>
       elements.map((element) => ({ tag: element.tagName.toLowerCase(), className: element.className })),
     );
-    assert.deepEqual(
-      rendered.map(({ tag }) => tag),
-      source.map(({ tag }) => tag),
-    );
+    const inForm = interpolations(template).filter(({ expression }) => expression !== 'dark' && expression !== 'tint');
+    assert.equal(inForm.length, rendered.length);
     const byExpression = new Map<string, string>();
     const byClass = new Map<string, string>();
-    source.forEach(({ expression }, index) => {
+    inForm.forEach(({ expression }, index) => {
       const { className } = rendered[index];
       assert.equal(byExpression.get(expression) ?? className, className, `${expression} renders two ways`);
       assert.equal(byClass.get(className) ?? expression, expression, `${expression} and ${byClass.get(className)} render alike`);
       byExpression.set(expression, className);
       byClass.set(className, expression);
     });
-    assert.ok(source.some(({ expression }) => expression === "textInput({ size: 'sm' })"));
-    assert.ok(source.some(({ expression }) => expression === "button({ variant: 'ghost', size: 'sm' })"));
-    assert.ok(source.some(({ expression }) => expression === 'field().error'));
+    assert.ok(byExpression.has("textInput({ size: 'sm' })"));
+    assert.ok(byExpression.has("button({ variant: 'ghost', size: 'sm' })"));
+    assert.ok(byExpression.has('field().error'));
 
-    // React: the same form, the same imports.
+    // Filled in with those class strings, the template builds the same form, element by element.
+    const darkClasses = await page.evaluate(() =>
+      [...document.documentElement.classList].filter((name) => name !== 'site-paper' && name !== 'hui-tint').join(' '),
+    );
+    let html = '';
+    let last = 0;
+    for (const { start, end, expression } of interpolations(template)) {
+      html += template.slice(last, start) + (expression === 'dark' ? darkClasses : expression === 'tint' ? 'hui-tint' : byExpression.get(expression));
+      last = end;
+    }
+    html += template.slice(last);
+    const pasted = await page.evaluate((html) => {
+      const host = document.createElement('div');
+      host.setAttribute('data-pasted', '');
+      host.innerHTML = html;
+      document.body.append(host);
+      const form = host.querySelector('form')!;
+      return {
+        form: { className: form.className, tint: form.style.getPropertyValue('--tint') },
+        inside: [...form.querySelectorAll('[class]')].map((element) => ({ tag: element.tagName.toLowerCase(), className: element.className })),
+        background: getComputedStyle(form).backgroundColor,
+      };
+    }, html);
+    assert.deepEqual(pasted.inside, rendered);
+    assert.deepEqual(pasted.form, { className: `hui-tint ${darkClasses}`, tint: 'tomato' });
+    assert.equal(pasted.background, paper.dark);
+
+    // React: the same form, the same imports, the tint and scheme, and a submit that stays on the page.
     await page.click('input[name="bench-view"][value="react"]');
     const react = await copy();
     assert.equal(react.copied, react.shown);
+    assert.match(react.copied, /^import \{ dark, field, tint \} from 'hacker-ui';/);
     assert.match(react.copied, /from 'hacker-ui\/react';/);
+    assert.match(react.copied, /className=\{`\$\{tint\} \$\{dark\}`\}/);
+    assert.match(react.copied, /style=\{\{ '--tint': 'tomato', display: 'grid', gap: 20 \} as CSSProperties\}/);
+    assert.match(react.copied, /onSubmit=\{\(event\) => \{\n\s+event\.preventDefault\(\);/);
     assert.match(react.copied, /<TextInput name="name" required autoComplete="off" size="sm" \/>/);
     assert.match(react.copied, /<Button type="submit" variant="ghost" size="sm">/);
     assert.match(react.copied, /<Field label="Name" hint="As it appears on their account." error="Enter their name.">/);
+    await page.close();
+  });
+
+  test('copying where the clipboard is refused falls back and keeps focus on Copy', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        value: async () => {
+          throw new DOMException('Denied', 'NotAllowedError');
+        },
+      });
+    });
+    await page.focus('#workbench [data-code] button');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /Copied|Select to copy/.test(document.querySelector('#workbench [data-code] button')!.textContent!));
+    assert.equal(
+      await page.evaluate(() => document.activeElement === document.querySelector('#workbench [data-code] button')),
+      true,
+    );
     await page.close();
   });
 });
@@ -608,6 +751,30 @@ describe('keyboard', () => {
 });
 
 describe('navigation', () => {
+  for (const [hash, width] of [['workbench', 390], ['button', 390], ['get-started', 390], ['workbench', 1440]] as const) {
+    test(`opening /#${hash} at ${width}px lands on the section`, { skip: hash === 'get-started' && !existsSync('docs/get-started.md') }, async () => {
+      const page = await site.page(width, 844, 'light', `#${hash}`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction((hash) => {
+        const top = document.getElementById(hash)!.getBoundingClientRect().top;
+        return top >= 0 && top < 200;
+      }, { timeout: 5000 }, hash);
+      assert.ok((await page.evaluate(() => scrollY)) > 0);
+      assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'INPUT', 'landing took focus');
+      await page.close();
+    });
+  }
+
+  test('an old /#install link lands on Get Started’s Install heading', { skip: !existsSync('docs/get-started.md') }, async () => {
+    const page = await site.page(390, 844, 'light', '#install');
+    await page.waitForFunction(() => {
+      const anchor = document.getElementById('install');
+      const top = anchor?.closest('h3, h4')?.getBoundingClientRect().top;
+      return anchor?.closest('#get-started') && top !== undefined && top >= 0 && top < 200;
+    }, { timeout: 5000 });
+    await page.close();
+  });
+
   test('the rail marks the section in view with aria-current', async () => {
     const page = await site.page(1440, 900, 'light');
     await page.evaluate(() => document.getElementById('table')!.scrollIntoView());

@@ -3,6 +3,14 @@ import { preview } from 'vite';
 
 export type Scheme = 'light' | 'dark';
 
+async function setUp(page: Page, width: number, height: number, scheme: Scheme) {
+  await page.setViewport({ width, height });
+  await page.emulateMediaFeatures([
+    { name: 'prefers-color-scheme', value: scheme },
+    { name: 'prefers-reduced-motion', value: 'reduce' },
+  ]);
+}
+
 /** Serves the built site (`pnpm build` first) and opens Chromium. CHROME_PATH picks the binary. */
 export async function openSite() {
   const server = await preview({ logLevel: 'silent', preview: { port: 0 } });
@@ -15,17 +23,20 @@ export async function openSite() {
   return {
     url,
     /** A page in its own browser context, so saved settings never leak between pages. */
-    async page(width: number, height: number, scheme: Scheme) {
+    async page(width: number, height: number, scheme: Scheme, path = '') {
       const context = await browser.createBrowserContext();
       const page = await context.newPage();
       page.once('close', () => void context.close());
-      await page.setViewport({ width, height });
-      await page.emulateMediaFeatures([
-        { name: 'prefers-color-scheme', value: scheme },
-        { name: 'prefers-reduced-motion', value: 'reduce' },
-      ]);
-      await page.goto(url, { waitUntil: 'networkidle0' });
+      await setUp(page, width, height, scheme);
+      await page.goto(url + path, { waitUntil: 'networkidle0' });
       return page;
+    },
+    /** A second tab beside `page`: the same browser context, so the same storage. */
+    async tab(page: Page, width: number, height: number, scheme: Scheme) {
+      const tab = await page.browserContext().newPage();
+      await setUp(tab, width, height, scheme);
+      await tab.goto(url, { waitUntil: 'networkidle0' });
+      return tab;
     },
     async close() {
       await browser.close();

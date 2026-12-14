@@ -22,6 +22,18 @@ export function readJson(key: string): unknown {
   }
 }
 
+/** Whether this browser lets the page keep anything. */
+export function canStore() {
+  try {
+    const probe = 'hacker-ui:probe';
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function writeJson(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -46,14 +58,30 @@ export const oneOf = <T extends string>(value: unknown, options: readonly T[]): 
   options.includes(value as T) ? (value as T) : options[0];
 
 /** A CSS color the browser accepts, short, and with no functions that fetch or reference. */
-export function isColor(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > 64 || /url|var|\(\s*\)/i.test(value)) return false;
-  try {
-    return CSS.supports('color', value);
-  } catch {
-    return false;
-  }
+/**
+ * A tint the site accepts: a preset, or an opaque hex color as the picker
+ * gives. A see-through tint would put white text on a white button.
+ */
+export function isTint(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  return presets.some(({ color }) => color === value) || /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
 }
+
+// ---------------------------------------------------------------- presets
+
+export const presets: { name: string; color: string | null }[] = [
+  { name: 'Ink', color: null },
+  { name: 'Tomato', color: 'tomato' },
+  { name: 'Amber', color: '#ffb000' },
+  { name: 'Yellow', color: '#ffff00' },
+  { name: 'Jade', color: '#00a36c' },
+  { name: 'Cobalt', color: '#0047ab' },
+  { name: 'Violet', color: '#7c3aed' },
+  { name: 'Pink', color: '#ff3d8b' },
+];
+
+export const tintName = (tint: string | null) =>
+  presets.find(({ color }) => color === tint)?.name ?? (tint ? tint : 'Ink');
 
 // ------------------------------------------------------------------ prefs
 
@@ -77,7 +105,7 @@ export function parsePrefs(value: unknown): Prefs {
   if (!isObject(value)) return defaultPrefs;
   return {
     scheme: oneOf(value.scheme, schemes),
-    tint: isColor(value.tint) ? value.tint : null,
+    tint: isTint(value.tint) ? value.tint : null,
     size: oneOf(value.size, sizes),
     emphasis: oneOf(value.emphasis, emphases),
     striped: value.striped === true,
@@ -108,6 +136,16 @@ export function setPrefs(change: Partial<Prefs>) {
   listeners.forEach((listener) => listener());
 }
 
+// Another tab changed the prefs, or reset them: follow it.
+if (typeof window !== 'undefined') {
+  addEventListener('storage', (event) => {
+    if (event.key !== PREFS_KEY && event.key !== null) return;
+    prefs = parsePrefs(readJson(PREFS_KEY));
+    apply(prefs);
+    listeners.forEach((listener) => listener());
+  });
+}
+
 export function usePrefs() {
   return useSyncExternalStore(
     (listener) => {
@@ -125,19 +163,3 @@ export function resetAll() {
   apply(prefs);
   listeners.forEach((listener) => listener());
 }
-
-// ---------------------------------------------------------------- presets
-
-export const presets: { name: string; color: string | null }[] = [
-  { name: 'Ink', color: null },
-  { name: 'Tomato', color: 'tomato' },
-  { name: 'Amber', color: '#ffb000' },
-  { name: 'Yellow', color: '#ffff00' },
-  { name: 'Jade', color: '#00a36c' },
-  { name: 'Cobalt', color: '#0047ab' },
-  { name: 'Violet', color: '#7c3aed' },
-  { name: 'Pink', color: '#ff3d8b' },
-];
-
-export const tintName = (tint: string | null) =>
-  presets.find(({ color }) => color === tint)?.name ?? (tint ? tint : 'Ink');

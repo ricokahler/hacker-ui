@@ -11,7 +11,7 @@ const root = css`
   gap: ${t.space[5]};
 `;
 
-function DocSection({ doc, crumb }: { doc: Doc; crumb: string }) {
+function DocSection({ doc, crumb, aliases }: { doc: Doc; crumb: string; aliases?: Record<string, string> }) {
   return (
     <section id={doc.id} className={root} aria-labelledby={`${doc.id}-title`} data-nav data-doc>
       <header className={head}>
@@ -20,7 +20,7 @@ function DocSection({ doc, crumb }: { doc: Doc; crumb: string }) {
           {doc.title}
         </h2>
       </header>
-      <Markdown blocks={doc.blocks} doc={doc.path} idPrefix={doc.id} />
+      <Markdown blocks={doc.blocks} doc={doc.path} idPrefix={doc.id} aliases={aliases} />
     </section>
   );
 }
@@ -29,7 +29,8 @@ function DocSection({ doc, crumb }: { doc: Doc; crumb: string }) {
 export function Docs() {
   return (
     <>
-      {getStarted && <DocSection doc={getStarted} crumb="Get started" />}
+      {/* #install was the old site's install section: it lands on Get Started's Install heading. */}
+      {getStarted && <DocSection doc={getStarted} crumb="Get started" aliases={{ install: 'install' }} />}
       {guides.map((doc, index) => (
         <DocSection key={doc.id} doc={doc} crumb={`Guide ${index + 1} of ${guides.length}`} />
       ))}

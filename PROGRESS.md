@@ -16,8 +16,8 @@ Siblings: https://color2k.com · https://github.com/ricokahler/flair
 | 2 Value | trade-offs in README and Get Started |
 | 3 Language | done: every component on Flair's recipe/slotRecipe; 5 new primitives; Field wiring |
 | 4 Access | Netlify build serves `/`, `/flair/`, both tarballs; install verified in a clean app |
-| 5 Surfacing | workbench and its browser tests landed; review fixes (320px overflow, hero controls, wordmark) in progress |
-| 6 Completeness | 57/57 tests (11 package, 46 site); Sol review pass 1 running |
+| 5 Surfacing | workbench, hero flow, hash links, two-tab saves and runnable copies landed; Sol pass 1 fixed |
+| 6 Completeness | 76/76 tests (12 package, 64 site); clean-app install verified; Sol pass 2 running |
 
 Flair is pinned in `scripts/setup-flair.sh` (`421d1ed`, Flair #218 merged, which
 ships `recipe`, `slotRecipe` and their run-time metadata). The final pin
@@ -170,6 +170,18 @@ extended; build and real screenshots are checked before each report.
 
 ### Outcomes
 
+- 2026-12-14: Sol pass 1 (14 findings) fixed. Deploy: the tarball check
+  named the deleted `dist/recipe.js`; a stale local `dist` hid it, so build
+  and typecheck now start from an empty `dist`. Library: progress fill uses
+  `accentText`, segmented options are 44px on touch, Field's id always
+  reaches its control. Site: saves re-read storage and sync tabs, copies are
+  runnable and carry tint and scheme, `ada@example..com` is rejected, typing
+  during a save is kept, role/notify drafts survive reload, saved tints must
+  be opaque, copy fallback restores focus, the invites table has a caption,
+  `#install` still lands, and a direct `/#section` link scrolls after render
+  and fonts. Flair pinned at `421d1ed` (#218). Site CSS 7.7 kB gz, JS
+  112.7 kB gz; `pnpm test` 91 s; `build-site.sh` serves `/`, `/flair/`,
+  `/hacker-ui.tgz` (27 kB), `/flair/flair.tgz` (479 kB).
 - 2026-12-14: Flair `e3cf477`: the shim is gone; components import
   `recipe`/`slotRecipe` from `flair`, which attaches `variantKeys`,
   `defaultVariants` and `slots`. Site landed (site worker): toolbar, live
@@ -206,4 +218,16 @@ extended; build and real screenshots are checked before each report.
 
 ### Design critique and open gaps
 
-- (filled as the workbench lands)
+- The hero reads as its own thing at 390 and 1440: an Anton wordmark with a
+  slanted strip of preset inks that sets the tint, beside a specimen that
+  really ships a build (validation, progress, live, cancel). White sheets on
+  warm paper make the workbench read as a bench, not a dashboard.
+- The page is one long reading path (about 57k px at 1440). The rail and the
+  phone menu carry it, but splitting the reference into its own page would
+  read better.
+- Site JS grew from 79 to 113 kB gz: inlined example sources and the parsed
+  docs. A later pass could load the reference sources on demand.
+- The extruded wordmark loses punch under a yellow tint.
+- Long lines in copied source scroll sideways on phones.
+- No compound variants are used by the built-in components; the docs show
+  one in a custom recipe rather than inventing a need.

@@ -17,7 +17,7 @@ import {
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Code } from '../Code';
 import { head, lede, title } from '../Section';
-import { DRAFT_KEY, INVITES_KEY, readJson, remove, resetAll, setPrefs, usePrefs, writeJson, type Prefs } from '../store';
+import { canStore, DRAFT_KEY, INVITES_KEY, readJson, remove, resetAll, setPrefs, usePrefs, writeJson, type Prefs } from '../store';
 import { display, eyebrow, sr } from '../theme';
 import {
   check,
@@ -25,6 +25,7 @@ import {
   example,
   fields,
   isEmpty,
+  sameDraft,
   parseDraft,
   parseInvites,
   roleLabel,
@@ -225,10 +226,24 @@ export function Workbench() {
     else writeJson(DRAFT_KEY, draft);
   }, [draft]);
 
-  useEffect(() => {
-    if (invites.length) writeJson(INVITES_KEY, invites);
+  // Invites are read and written against storage at the moment of each
+  // change, so two tabs never overwrite each other; other tabs hear of it
+  // through the storage event.
+  const latest = useRef(invites);
+  latest.current = invites;
+  const stored = () => (canStore() ? parseInvites(readJson(INVITES_KEY)) : latest.current);
+  const store = (next: Invite[]) => {
+    if (next.length) writeJson(INVITES_KEY, next);
     else remove(INVITES_KEY);
-  }, [invites]);
+    setInvites(next);
+  };
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === INVITES_KEY || event.key === null) setInvites(parseInvites(readJson(INVITES_KEY)));
+    };
+    addEventListener('storage', sync);
+    return () => removeEventListener('storage', sync);
+  }, []);
 
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -247,7 +262,9 @@ export function Workbench() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    const found = check(draft, invites);
+    const found = check(draft, stored());
+    // The browser's own check of the address, in case it is stricter.
+    if (!found.email && refs.email.current?.validity.typeMismatch) found.email = 'Enter a whole address, like ada@example.com.';
     setProblems(found);
     const first = fields.find((key) => found[key]);
     if (first) {
@@ -257,23 +274,35 @@ export function Workbench() {
     }
     setSaving(true);
     setStatus(null);
+    const snapshot = draft;
     // A local save that takes a moment, so the busy state shows. No request leaves the page.
     timer.current = window.setTimeout(() => {
       setSaving(false);
       if (failNext) {
         setStatus({ kind: 'failed' });
-      } else {
-        const invite: Invite = {
-          ...draft,
-          name: draft.name.trim(),
-          email: draft.email.trim(),
-          note: draft.note.trim(),
-          id: newId(),
-        };
-        setInvites((current) => [...current, invite]);
-        setDraft(emptyDraft);
-        setStatus({ kind: 'saved', invite });
+        focus.current = 'status';
+        return;
       }
+      // Another tab may have saved meanwhile: check against what is stored now.
+      const current = stored();
+      const conflict = check(snapshot, current).email;
+      if (conflict) {
+        setInvites(current);
+        setProblems({ email: conflict });
+        focus.current = 'email';
+        return;
+      }
+      const invite: Invite = {
+        ...snapshot,
+        name: snapshot.name.trim(),
+        email: snapshot.email.trim(),
+        note: snapshot.note.trim(),
+        id: newId(),
+      };
+      store([...current, invite]);
+      // Typing during the save is kept: the form clears only if it still shows what was saved.
+      setDraft((now) => (sameDraft(now, snapshot) ? emptyDraft : now));
+      setStatus({ kind: 'saved', invite });
       focus.current = 'status';
     }, 450);
   };
@@ -286,7 +315,7 @@ export function Workbench() {
   };
 
   const removeInvite = (invite: Invite) => {
-    setInvites((current) => current.filter((other) => other.id !== invite.id));
+    store(stored().filter((other) => other.id !== invite.id));
     setStatus({ kind: 'removed', name: invite.name });
     focus.current = 'status';
   };
@@ -304,7 +333,7 @@ export function Workbench() {
     focus.current = 'status';
   };
 
-  const look = { size, emphasis, role: draft.role, notify: draft.notify, problems };
+  const look = { size, emphasis, role: draft.role, notify: draft.notify, problems, tint: prefs.tint, scheme: prefs.scheme };
   const source = view === 'classes' ? classesSource(look) : reactSource(look);
 
   return (
@@ -481,7 +510,8 @@ export function Workbench() {
               </EmptyState.Actions>
             </EmptyState>
           ) : (
-            <Table striped={striped} aria-labelledby={`${id}-invites`} data-invites>
+            <Table striped={striped} data-invites>
+              <caption className={sr}>Invites in this browser</caption>
               <thead>
                 <tr>
                   <th>Invite</th>
