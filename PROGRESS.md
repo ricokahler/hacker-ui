@@ -12,17 +12,16 @@ Siblings: https://color2k.com · https://github.com/ricokahler/flair
 
 | Stage | State |
 | --- | --- |
-| 1 Job | spec written |
-| 2 Value | trade-offs written, README pending |
-| 3 Language | recipe migration in progress |
-| 4 Access | Netlify plan written, tarballs pending |
-| 5 Surfacing | use-case spec and eval written, workbench pending |
-| 6 Completeness | baseline logged |
+| 1 Job | spec written; workbench in progress (site worker) |
+| 2 Value | trade-offs in README and Get Started |
+| 3 Language | done: every component on Flair's recipe/slotRecipe; 5 new primitives; Field wiring |
+| 4 Access | Netlify build serves `/`, `/flair/`, both tarballs; install verified in a clean app |
+| 5 Surfacing | use-case spec and eval written; workbench and its browser tests in progress |
+| 6 Completeness | package tests 11/11; site tests and screenshots pending |
 
-Blocked on: the Flair SHA that ships `recipe`, `slotRecipe`, `flair-site` and
-`/flair/flair.tgz`. Until it arrives the Flair pin stays at `47bf56c` and
-`src/recipe.ts` implements the two functions with the same signatures, so
-the switch is one import line.
+Flair is pinned at `e2ef7bd` (provisional). The next pin moves
+`variantKeys`, `defaultVariants`, `slots`, `VariantKeys`, `Recipe` and
+`SlotRecipe` into Flair; then `src/recipe.ts` becomes a re-export.
 
 ## Baseline (28a4239, measured 2026-12-13 on mini)
 
@@ -118,7 +117,7 @@ Missing jobs, each one primitive with classes and React:
 | Job | Primitive | Native core |
 | --- | --- | --- |
 | Validation, help, errors | `field` slots: label, hint, error; React wires ids | `:user-invalid`, `aria-describedby`, `aria-errormessage` |
-| Feedback | `alert` (info, success, warning, danger) | `role=status` / `role=alert` |
+| Feedback | `alert` (accent, success, warning, danger) | `role=status` / `role=alert` |
 | Loading | `progress` (determinate and indeterminate) | `<progress>`, `aria-busy` |
 | Empty | `emptyState` slots: root, title, body, actions | headings and text |
 | Selection | `segmented` | radio group: arrows and form value for free |
@@ -171,6 +170,21 @@ extended; build and real screenshots are checked before each report.
 
 ### Outcomes
 
+- 2026-12-14: Docs (Gemini 4 Neon): `docs/get-started.md` and seven guides,
+  each checked against the code. Two findings fixed: React `Field` now keeps
+  a control's own `id` and points the label at it; this file named an `info`
+  alert tone that does not exist.
+- 2026-12-14: llms.txt and README rewritten for the recipe API, with counts
+  that `test/library.test.ts` checks against the package.
+- 2026-12-14: Flair `e2ef7bd`: its `recipe`/`slotRecipe` replace the shim.
+  `scripts/build-site.sh` (Netlify) serves HackerUI at `/`, Flair at `/flair/`,
+  `/hacker-ui.tgz` and `/flair/flair.tgz` (25 kB and 478 kB).
+  `scripts/verify-install.sh` installs both into a new Vite app: 17 classes
+  from plain markup and React, all styled by one compiled stylesheet, no
+  runtime. Package CSS gz and site numbers will be measured after the site lands.
+- 2026-12-13: Every component is a recipe; field hint/error, alert, progress,
+  emptyState, segmented, navList. 20 components, 43 parts, 10 variants with
+  27 options.
 - 2026-12-13: Branched from #126 `28a4239`. Baseline measured (above).
   Flair built at `47bf56c` with a `rust-std` sysroot.
 

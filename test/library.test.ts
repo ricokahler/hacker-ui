@@ -86,6 +86,12 @@ describe('React wires what plain markup writes by hand', () => {
     assert.equal(input['aria-errormessage'], ids[1]);
   });
 
+  test("a control's own id is kept and the label follows it", () => {
+    const { attrs } = render(h(react.Field, { label: 'Email' }, h(react.TextInput, { id: 'email' })));
+    assert.equal(attrs('input').id, 'email');
+    assert.equal(attrs('label').for, 'email');
+  });
+
   test('Select, TextArea and Switch take the field wiring too', () => {
     for (const control of [react.Select, react.TextArea, react.Switch] as const) {
       const { html } = render(h(react.Field, { label: 'L', error: 'E' }, h(control as any, {})));

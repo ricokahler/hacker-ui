@@ -1,4 +1,4 @@
-import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react';
+import { createContext, isValidElement, use, useId, type ComponentProps, type ReactNode } from 'react';
 import { field } from '../field.js';
 import { withClass, type Tinted } from './withClass.js';
 
@@ -22,15 +22,18 @@ export type FieldProps = Omit<ComponentProps<'div'>, 'children'> &
 /** A label, one control, a hint and an error, wired together by ids. */
 export function Field({ label, hint, error, children, ...props }: FieldProps) {
   const id = useId();
+  // The control keeps an id it was given, and the label follows it.
+  const own = isValidElement<{ id?: string }>(children) ? children.props.id : undefined;
+  const controlId = own ?? `${id}-control`;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
     <div {...withClass(parts.root, props)}>
-      <label htmlFor={`${id}-control`} className={parts.label}>
+      <label htmlFor={controlId} className={parts.label}>
         {label}
       </label>
-      <FieldContext value={{ id: `${id}-control`, describedBy, errorId }}>{children}</FieldContext>
+      <FieldContext value={{ id: controlId, describedBy, errorId }}>{children}</FieldContext>
       {hint && (
         <p id={hintId} className={parts.hint}>
           {hint}
