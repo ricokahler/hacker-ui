@@ -27,7 +27,7 @@
   "packageManager": "pnpm@10.16.1",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc",
+    "typecheck": "tsc -p tsconfig.build.json && tsc",
     "check": "flair check",
     "build": "tsc -p tsconfig.build.json && vite build",
     "test": "node --test test/*.test.ts",
