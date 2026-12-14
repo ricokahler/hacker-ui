@@ -116,7 +116,13 @@ export function App() {
   // has drawn it, and the display font moves things once it loads. So go to
   // the target once more after both, without taking focus.
   useEffect(() => {
-    const id = decodeURIComponent(location.hash.slice(1));
+    // A malformed escape (`#50%`) names no section: skip the jump, keep the page.
+    let id = '';
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
     if (!id) return;
     let cancelled = false;
     const settle = () => {

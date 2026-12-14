@@ -765,6 +765,17 @@ describe('navigation', () => {
     });
   }
 
+  test('a malformed hash such as /#50% skips the jump and still renders the page', async () => {
+    const errors: string[] = [];
+    const page = await site.page(390, 844, 'light', '#50%');
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await page.reload({ waitUntil: 'networkidle0' });
+    assert.deepEqual(errors, []);
+    assert.ok(await page.$('#workbench'), 'the page rendered');
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    await page.close();
+  });
+
   test('an old /#install link lands on Get Started’s Install heading', { skip: !existsSync('docs/get-started.md') }, async () => {
     const page = await site.page(390, 844, 'light', '#install');
     await page.waitForFunction(() => {
