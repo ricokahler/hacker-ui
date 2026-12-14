@@ -104,9 +104,10 @@ app finds an error, set `aria-invalid="true"`, add the error's id to
 it is fixed (a hidden element named by `aria-describedby` is still read).
 
 React `<Field label hint error>` takes one control (TextInput, TextArea,
-Select, Checkbox, Switch) and wires its `id`, `aria-describedby`,
-`aria-invalid` and `aria-errormessage`. The field's id always reaches the
-control, so the label names it; the control's other props win.
+Select, Checkbox, Switch) and wires its `id`, `aria-labelledby`,
+`aria-describedby`, `aria-invalid` and `aria-errormessage`; the control's own
+props win. A control keeps an `id` it is given, even nested in your own
+component, and the label follows it.
 `useField(props)` gives a custom control the same wiring.
 
 ```tsx

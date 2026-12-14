@@ -84,6 +84,8 @@ import { button, field, textInput } from 'hacker-ui';
 
 const f = field();
 
+const form = document.querySelector('form')!;
+
 form.innerHTML = `
   <div class="${f.root}">
     <label class="${f.label}" for="name">Project name</label>
@@ -135,6 +137,7 @@ scripts/setup-flair.sh   # Flair at the pinned commit, in .flair
 pnpm install
 pnpm dev                 # the site
 pnpm check               # flair check: tokens, raw colors, contrast
+pnpm build               # the package and the site; the tests use both
 pnpm test                # package tests in Node, site tests in Chromium
 scripts/build-site.sh    # what Netlify runs: both sites and both tarballs
 ```

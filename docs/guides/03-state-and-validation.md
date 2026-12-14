@@ -48,7 +48,7 @@ import { Field, TextInput } from 'hacker-ui/react';
 
 Important details from `src/react/Field.tsx`:
 
-- **Pass an `id` only when you need one.** `Field` keeps an `id` you give its one control and points `<label htmlFor>` at it; otherwise it generates one.
+- **Pass an `id` only when you need one.** `Field` keeps an `id` you give its control, even one nested in your own component, and points `<label htmlFor>` at it; otherwise it generates one. The control is also named by `aria-labelledby`, so the name holds either way.
 - **When `error` is omitted, no error element is rendered.** Passing `error` triggers both the error paragraph and `aria-invalid="true"`. If you want browser-native `:user-invalid` alone to reveal an error without React state, use the plain `field()` slot classes below.
 - **Custom controls.** Export `useField` from `hacker-ui/react` (`src/react/index.ts`) if you wrap another single input and want it to pick up `Field`'s wiring.
 - **Groups of controls.** `Radio` (`src/react/Radio.tsx`) and `Segmented` (`src/react/Segmented.tsx`) do not call `useField`, because a group has multiple inputs. Wrap a group in `<fieldset className={field().root}>` with `<legend className={field().label}>` (or give `Segmented` an `aria-label` or `aria-labelledby`).
