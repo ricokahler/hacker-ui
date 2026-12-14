@@ -19,9 +19,9 @@ Siblings: https://color2k.com · https://github.com/ricokahler/flair
 | 5 Surfacing | workbench and its browser tests landed; review fixes (320px overflow, hero controls, wordmark) in progress |
 | 6 Completeness | 57/57 tests (11 package, 46 site); Sol review pass 1 running |
 
-Flair is pinned in `scripts/setup-flair.sh` (currently `e3cf477`, which
+Flair is pinned in `scripts/setup-flair.sh` (`db1af9a`, Flair #217 merged, which
 ships `recipe`, `slotRecipe` and their run-time metadata). The final pin
-follows when Flair merges.
+is the merged one.
 
 ## Baseline (28a4239, measured 2026-12-13 on mini)
 
