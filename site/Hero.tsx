@@ -69,6 +69,14 @@ const strip = css`
   gap: 0.035em;
   width: min(3.9em, calc(100% - 1.04em));
   height: 0.74em;
+
+  /* On a phone eight slivers would be too thin to tap: two rows of four. */
+  @media (width < 640px) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 0.05em 0.06em;
+  }
 `;
 
 const ink = css`
@@ -226,10 +234,18 @@ function Specimen() {
   const deploy = useRef<HTMLButtonElement>(null);
   useEffect(() => () => clearInterval(timer.current), []);
 
+  // Focus moves after the render that shows the new state, so the field it
+  // lands on already carries its error and aria-invalid.
+  const focus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    focus.current?.focus();
+    focus.current = null;
+  });
+
   const check = () => {
     if (validBranch(branch)) return true;
     setError('Name a branch: letters, digits, dots, dashes and slashes.');
-    input.current?.focus();
+    focus.current = input.current;
     return false;
   };
 
@@ -254,7 +270,7 @@ function Specimen() {
     clearInterval(timer.current);
     setPhase('cancelled');
     // The Cancel button goes inert; the next step starts from Deploy.
-    deploy.current?.focus();
+    focus.current = deploy.current;
   };
 
   const [chip, color] = chips[phase];
@@ -329,10 +345,12 @@ function Specimen() {
           Cancel
         </Button>
       </div>
-      <div className={meter} aria-busy={phase === 'building'}>
-        <Progress value={phase === 'idle' ? 0 : done} max={100} aria-label="Deploy progress" />
-        <span className={eyebrow}>{phase === 'idle' ? '0' : done}%</span>
-      </div>
+      {phase !== 'preview' && (
+        <div className={meter} aria-busy={phase === 'building'} data-meter>
+          <Progress value={phase === 'idle' ? 0 : done} max={100} aria-label="Deploy progress" />
+          <span className={eyebrow}>{phase === 'idle' ? '0' : done}%</span>
+        </div>
+      )}
       {phase === 'live' && (
         <Alert tone="success" data-hero-status="live">
           <Alert.Title>{shipped} is live</Alert.Title>

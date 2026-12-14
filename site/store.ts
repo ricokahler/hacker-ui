@@ -34,21 +34,43 @@ export function canStore() {
   }
 }
 
+/** Whether the write landed. Without storage a choice lasts until the page closes. */
 export function writeJson(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Without storage the choice lasts until the page closes.
+    return false;
   }
 }
 
+/** Whether the removal landed. */
 export function remove(key: string) {
   try {
     localStorage.removeItem(key);
+    return true;
   } catch {
-    // Nothing to remove.
+    return false;
   }
 }
+
+/**
+ * Runs `work` while no other tab of this site runs work under the same
+ * name, where the browser has Web Locks; elsewhere it just runs it. The
+ * lock is held a moment after the work, so its writes reach the other tabs
+ * before they read.
+ */
+export async function exclusive<T>(name: string, work: () => T): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (!locks) return work();
+  return locks.request(name, async () => {
+    const result = work();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    return result;
+  });
+}
+
+
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

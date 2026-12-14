@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { after, describe, test } from 'node:test';
 import type { Page } from 'puppeteer-core';
+import { transformWithOxc } from 'vite';
 import { measureText } from './contrast.ts';
 import {
   bench,
@@ -288,6 +289,46 @@ describe('hero', () => {
     await page.close();
   });
 
+  test('at 320px each tint in the strip is a target of 24px or more, 24px or more apart', async () => {
+    const page = await site.page(320, 800, 'light');
+    const boxes = await page.$$eval('[data-nav]#top [role="group"] button', (buttons) =>
+      buttons.map((button) => {
+        const box = button.getBoundingClientRect();
+        return { width: box.width, height: box.height, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }),
+    );
+    assert.equal(boxes.length, 8);
+    for (const box of boxes) assert.ok(box.width >= 24 && box.height >= 24, `a ${box.width}×${box.height} target`);
+    for (const [i, a] of boxes.entries()) {
+      for (const b of boxes.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 24, 'two targets closer than 24px');
+    }
+    await page.close();
+  });
+
+  test('an invalid branch takes focus only once its error is attached; preview hides the deploy meter', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await retype(page, '[data-specimen] [name="branch"]', 'two words');
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+      document.addEventListener('focusin', (event) => {
+        const target = event.target as HTMLElement;
+        if (target.getAttribute('name') === 'branch') Object.assign(window, { atFocus: target.getAttribute('aria-invalid') });
+      });
+    });
+    await clickButton(page, 'Deploy', '[data-specimen]');
+    await page.waitForFunction(() => 'atFocus' in window);
+    assert.equal(await page.evaluate(() => (window as unknown as { atFocus: string }).atFocus), 'true');
+
+    await retype(page, '[data-specimen] [name="branch"]', 'main');
+    await clickButton(page, 'Deploy', '[data-specimen]');
+    await page.waitForFunction(() => (document.querySelector('[data-specimen] progress') as HTMLProgressElement).value >= 30);
+    await clickButton(page, 'Cancel', '[data-specimen]');
+    assert.ok(await page.$('[data-specimen] [data-meter]'), 'no meter after cancel');
+    await clickButton(page, 'Preview', '[data-specimen]');
+    assert.equal(await page.$('[data-specimen] [data-meter]'), null, 'the meter shows during preview');
+    await page.close();
+  });
+
   test('the specimen deploys, previews, cancels and checks its input, all locally', async () => {
     const page = await site.page(1440, 900, 'light');
     const requests: string[] = [];
@@ -471,6 +512,87 @@ describe('workbench', () => {
     await a.close();
   });
 
+  test('two tabs saving at the same moment: both land, and one address is saved once', async () => {
+    const a = await site.page(1440, 900, 'light');
+    const b = await site.tab(a, 1440, 900, 'light');
+    const fill = async (page: Page, name: string, email: string) => {
+      await page.type(bench('name'), name);
+      await page.type(bench('email'), email);
+    };
+    const both = () =>
+      Promise.all([a, b].map((page) => page.$eval('[data-bench-form] button[type="submit"]', (button) => (button as HTMLButtonElement).click())));
+    const settled = (page: Page) =>
+      page.waitForFunction(() => {
+        const status = document.querySelector<HTMLElement>('#workbench [data-status]')?.dataset.status;
+        return status === 'saved' || document.querySelector('[data-bench-form] [name="email"][aria-invalid="true"]');
+        // A background tab runs no animation frames, so poll on a timer.
+      }, { polling: 100 });
+    const stored = () => a.evaluate(() => JSON.parse(localStorage.getItem('hacker-ui:invites:v1') ?? '[]').map((invite: { email: string }) => invite.email));
+
+    // Different addresses, submitted together: both are kept.
+    await fill(a, 'Ada', 'ada@example.com');
+    await fill(b, 'Bea', 'bea@example.com');
+    await both();
+    await Promise.all([settled(a), settled(b)]);
+    assert.deepEqual((await stored()).sort(), ['ada@example.com', 'bea@example.com']);
+
+    // The same address, submitted together: one save, one conflict.
+    await fill(a, 'Cy', 'cy@example.com');
+    await fill(b, 'Cy Too', 'cy@example.com');
+    await both();
+    await Promise.all([settled(a), settled(b)]);
+    assert.deepEqual((await stored()).filter((email: string) => email === 'cy@example.com'), ['cy@example.com']);
+    const outcomes = await Promise.all(
+      [a, b].map((page) =>
+        page.evaluate(() =>
+          document.querySelector('[data-bench-form] [name="email"][aria-invalid="true"]')
+            ? 'conflict'
+            : document.querySelector<HTMLElement>('#workbench [data-status]')?.dataset.status,
+        ),
+      ),
+    );
+    assert.deepEqual(outcomes.sort(), ['conflict', 'saved']);
+    await b.close();
+    await a.close();
+  });
+
+  test('a write the browser refuses is a failure: input kept, list as stored', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await page.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === 'hacker-ui:invites:v1') throw new DOMException('Full', 'QuotaExceededError');
+        return setItem.call(this, key, value);
+      };
+    });
+    await page.type(bench('name'), 'Ada');
+    await page.type(bench('email'), 'ada@example.com');
+    await clickButton(page, 'Invite', '[data-bench-form]');
+    await page.waitForSelector('#workbench [data-status="failed"]');
+    assert.deepEqual(await statusOf(page), { kind: 'failed', role: 'alert', focused: true });
+    assert.match(await page.$eval('#workbench [data-status]', (alert) => alert.textContent!), /refused to store it/);
+    const form = await page.$eval('[data-bench-form]', (form) => Object.fromEntries(new FormData(form as HTMLFormElement)));
+    assert.deepEqual({ name: form.name, email: form.email }, { name: 'Ada', email: 'ada@example.com' });
+    assert.equal(await page.$('#workbench [data-invites]'), null, 'an unsaved invite is listed');
+    await page.close();
+  });
+
+  test('a conflict found at save time stays off the field once it holds another address', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await page.type(bench('name'), 'Ada');
+    await page.type(bench('email'), 'ada@example.com');
+    await clickButton(page, 'Invite', '[data-bench-form]');
+    // Meanwhile another tab saves that address, and this one moves on to another.
+    await page.evaluate(() =>
+      localStorage.setItem('hacker-ui:invites:v1', JSON.stringify([{ id: 'elsewhere', name: 'Ada', email: 'ada@example.com', role: 'editor', note: '', notify: true }])),
+    );
+    await retype(page, bench('email'), 'bea@example.com');
+    await page.waitForSelector('#workbench [data-status="conflict"]');
+    assert.equal(await page.$eval(bench('email'), (input) => input.getAttribute('aria-invalid')), null);
+    assert.equal(await page.$eval(bench('email'), (input) => (input as HTMLInputElement).value), 'bea@example.com');
+    await page.close();
+  });
+
   test('an address the browser rejects is an error, before any duplicate check', async () => {
     const page = await site.page(1440, 900, 'light');
     await page.type(bench('name'), 'Ada');
@@ -558,7 +680,9 @@ describe('workbench', () => {
     assert.match(classes.copied, /^import \{ button, checkbox, dark, field, segmented, textArea, textInput, tint \} from 'hacker-ui';/);
     assert.doesNotThrow(() => new Function(classes.copied.replace(/^import .*$/m, '')), 'the copy is not valid JavaScript');
     assert.match(classes.copied, /event\.preventDefault\(\);/);
-    const template = classes.copied.slice(classes.copied.indexOf('host.innerHTML = `') + 18, classes.copied.lastIndexOf('`;'));
+    const templateStart = classes.copied.indexOf('host.innerHTML = `') + 18;
+    const templateEnd = classes.copied.indexOf('\n`;', templateStart);
+    const template = classes.copied.slice(templateStart, templateEnd);
     assert.match(template, /<form novalidate class="\$\{tint\} \$\{dark\}" style="--tint: tomato; display: grid; gap: 20px">/);
 
     // Each class expression stands for one class string on screen, and no two for the same one.
@@ -607,6 +731,43 @@ describe('workbench', () => {
     assert.deepEqual(pasted.form, { className: `hui-tint ${darkClasses}`, tint: 'tomato' });
     assert.equal(pasted.background, paper.dark);
 
+    // The pasted script runs: it checks before handing off, and errors follow edits and Clear.
+    const script = classes.copied.slice(templateEnd + 3);
+    const logged: string[] = [];
+    page.on('console', (message) => logged.push(message.text()));
+    await page.evaluate(
+      (script, error) => new Function('host', 'field', script)(document.querySelector('[data-pasted]'), () => ({ error })),
+      script,
+      byExpression.get('field().error')!,
+    );
+    const pastedState = () =>
+      page.$eval('[data-pasted] form', (form) => ({
+        invalid: [...form.querySelectorAll('[aria-invalid="true"]')].map((control) => control.getAttribute('name')),
+        errors: [...form.querySelectorAll('p[id$="-error"]')].map((error) => error.id),
+        focused: document.activeElement?.closest('[data-pasted]') ? document.activeElement.getAttribute('name') : null,
+      }));
+    await page.type('[data-pasted] [name="name"]', 'Ada');
+    assert.deepEqual((await pastedState()).invalid, ['email'], 'fixing the name did not clear its error');
+    await page.click('[data-pasted] button[type="reset"]');
+    assert.deepEqual(await pastedState(), { invalid: [], errors: [], focused: null });
+    await page.click('[data-pasted] button[type="submit"]');
+    assert.deepEqual(await pastedState(), {
+      invalid: ['name', 'email'],
+      errors: ['invite-name-error', 'invite-email-error'],
+      focused: 'name',
+    });
+    assert.equal(
+      await page.$eval('#invite-name-error', (error) => error.className),
+      byExpression.get('field().error'),
+    );
+    assert.deepEqual(logged.filter((text) => text.startsWith('Save this invite')), [], 'an empty form was handed off');
+    await page.type('[data-pasted] [name="name"]', 'Ada');
+    await page.type('[data-pasted] [name="email"]', 'ada@example.com');
+    await page.click('[data-pasted] button[type="submit"]');
+    assert.equal((await pastedState()).invalid.length, 0);
+    assert.equal(logged.filter((text) => text.startsWith('Save this invite')).length, 1);
+    assert.equal(await page.evaluate(() => location.search), '', 'the pasted form navigated');
+
     // React: the same form, the same imports, the tint and scheme, and a submit that stays on the page.
     await page.click('input[name="bench-view"][value="react"]');
     const react = await copy();
@@ -616,9 +777,14 @@ describe('workbench', () => {
     assert.match(react.copied, /className=\{`\$\{tint\} \$\{dark\}`\}/);
     assert.match(react.copied, /style=\{\{ '--tint': 'tomato', display: 'grid', gap: 20 \} as CSSProperties\}/);
     assert.match(react.copied, /onSubmit=\{\(event\) => \{\n\s+event\.preventDefault\(\);/);
+    assert.match(react.copied, /if \(invalid\.length\) requestAnimationFrame\(\(\) => invalid\[0\]\.focus\(\)\);\n\s+else onInvite\(new FormData\(form\)\);/);
+    assert.match(react.copied, /onReset=\{\(\) => setErrors\(\{\}\)\}/);
+    assert.match(react.copied, /useState<Record<string, string>>\(\{ name: 'Enter their name\.', email: 'Enter their email address\.' \}\)/);
+    // transformWithOxc throws on a parse error.
+    await transformWithOxc(react.copied, 'InviteForm.tsx', { lang: 'tsx' });
     assert.match(react.copied, /<TextInput name="name" required autoComplete="off" size="sm" \/>/);
     assert.match(react.copied, /<Button type="submit" variant="ghost" size="sm">/);
-    assert.match(react.copied, /<Field label="Name" hint="As it appears on their account." error="Enter their name.">/);
+    assert.match(react.copied, /<Field label="Name" hint="As it appears on their account." error=\{errors\.name\}>/);
     await page.close();
   });
 
@@ -773,6 +939,30 @@ describe('navigation', () => {
     assert.deepEqual(errors, []);
     assert.ok(await page.$('#workbench'), 'the page rendered');
     assert.equal(await page.evaluate(() => scrollY), 0);
+    await page.close();
+  });
+
+  test('following a link before the display font loads is not undone by the first jump', async () => {
+    const page = await site.page(1440, 900, 'light');
+    await page.setRequestInterception(true);
+    let release = () => {};
+    const font = new Promise<void>((resolve) => (release = resolve));
+    page.on('request', async (request) => {
+      if (request.url().endsWith('/fonts/anton.woff2')) await font;
+      await request.continue();
+    });
+    await page.goto(`${site.url}?fresh#workbench`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('aside a[href="#button"]');
+    await page.click('aside a[href="#button"]');
+    release();
+    await page.evaluate(() => document.fonts.ready);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const state = await page.evaluate(() => ({
+      hash: location.hash,
+      top: Math.round(document.getElementById('button')!.getBoundingClientRect().top),
+    }));
+    assert.equal(state.hash, '#button');
+    assert.ok(state.top >= 0 && state.top < 200, `#button is at ${state.top}px`);
     await page.close();
   });
 

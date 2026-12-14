@@ -12,12 +12,12 @@ Siblings: https://color2k.com · https://github.com/ricokahler/flair
 
 | Stage | State |
 | --- | --- |
-| 1 Job | workbench live: invalid → recover → commit locally → record → copy source |
-| 2 Value | trade-offs in README and Get Started |
-| 3 Language | done: every component on Flair's recipe/slotRecipe; 5 new primitives; Field wiring |
-| 4 Access | Netlify build serves `/`, `/flair/`, both tarballs; install verified in a clean app |
-| 5 Surfacing | workbench, hero flow, hash links, two-tab saves and runnable copies landed; Sol pass 1 fixed |
-| 6 Completeness | 76/76 tests (12 package, 64 site); clean-app install verified; Sol pass 2 running |
+| 1 Job | done: the workbench composes a working, accessible invite flow whose tint and scheme change without touching a control |
+| 2 Value | done: trade-offs (setup, peers, accessibility) in README and Get Started; both paths tested |
+| 3 Language | done: every component on Flair's recipe/slotRecipe; 5 new primitives; Field wiring; counts checked |
+| 4 Access | done: Netlify serves `/`, `/flair/`, both tarballs, `/llms.txt`; install verified in a clean app |
+| 5 Surfacing | done: eval in §5 covered by browser tests at 320/390/1280/1440, both schemes |
+| 6 Completeness | done: 83/83 tests; two Sol passes, every must-fix fixed; ready for merge by the parent |
 
 Flair is pinned in `scripts/setup-flair.sh` (`421d1ed`, Flair #218 merged, which
 ships `recipe`, `slotRecipe` and their run-time metadata). The final pin
@@ -170,6 +170,19 @@ extended; build and real screenshots are checked before each report.
 
 ### Outcomes
 
+- 2026-12-14: Sol pass 2 (final) verified 14 of 15 pass-1 fixes and found
+  ten more; all fixed. Saves and removals run read, check and write inside
+  Web Locks (`hacker-ui:invites`; a test with locks off fails 3/3); a refused
+  storage write shows the danger alert and keeps input; a conflict lands on
+  the field only if it still holds the submitted address; `/#50%` no longer
+  empties the page; the initial-hash jump yields to any later navigation;
+  both copied forms validate before handing off and clear errors on edit and
+  Clear; the hero focuses Branch after its error renders, its tint strip
+  gives 24px targets at 320, and Preview hides the meter. React `Field`
+  keeps an explicit control id (links like `#email` work) and names the
+  control by `aria-labelledby`. Get Started declares its form and builds
+  before testing. `pnpm test` 83/83 in 102 s; site CSS 7.7 kB gz, JS
+  114.2 kB gz; hacker-ui.tgz 27 kB, flair.tgz 479 kB.
 - 2026-12-14: Sol pass 1 (14 findings) fixed. Deploy: the tarball check
   named the deleted `dist/recipe.js`; a stale local `dist` hid it, so build
   and typecheck now start from an empty `dist`. Library: progress fill uses

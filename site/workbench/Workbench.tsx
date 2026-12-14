@@ -17,7 +17,7 @@ import {
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Code } from '../Code';
 import { head, lede, title } from '../Section';
-import { canStore, DRAFT_KEY, INVITES_KEY, readJson, remove, resetAll, setPrefs, usePrefs, writeJson, type Prefs } from '../store';
+import { canStore, DRAFT_KEY, exclusive, INVITES_KEY, readJson, remove, resetAll, setPrefs, usePrefs, writeJson, type Prefs } from '../store';
 import { display, eyebrow, sr } from '../theme';
 import {
   check,
@@ -174,7 +174,8 @@ const who = css`
 type Status =
   | { kind: 'restored' }
   | { kind: 'saved'; invite: Invite }
-  | { kind: 'failed' }
+  | { kind: 'failed'; why: 'simulated' | 'storage' }
+  | { kind: 'conflict'; email: string }
   | { kind: 'removed'; name: string }
   | { kind: 'reset' }
   | null;
@@ -232,11 +233,13 @@ export function Workbench() {
   const latest = useRef(invites);
   latest.current = invites;
   const stored = () => (canStore() ? parseInvites(readJson(INVITES_KEY)) : latest.current);
-  const store = (next: Invite[]) => {
-    if (next.length) writeJson(INVITES_KEY, next);
-    else remove(INVITES_KEY);
-    setInvites(next);
+  /** Writes the invites; false when storage refused, and then the list stays as stored. */
+  const write = (next: Invite[]) => {
+    if (!canStore()) return true; // this browser keeps nothing: the list lives in the page
+    return next.length ? writeJson(INVITES_KEY, next) : remove(INVITES_KEY);
   };
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
   useEffect(() => {
     const sync = (event: StorageEvent) => {
       if (event.key === INVITES_KEY || event.key === null) setInvites(parseInvites(readJson(INVITES_KEY)));
@@ -276,20 +279,11 @@ export function Workbench() {
     setStatus(null);
     const snapshot = draft;
     // A local save that takes a moment, so the busy state shows. No request leaves the page.
-    timer.current = window.setTimeout(() => {
-      setSaving(false);
+    timer.current = window.setTimeout(async () => {
       if (failNext) {
-        setStatus({ kind: 'failed' });
+        setSaving(false);
+        setStatus({ kind: 'failed', why: 'simulated' });
         focus.current = 'status';
-        return;
-      }
-      // Another tab may have saved meanwhile: check against what is stored now.
-      const current = stored();
-      const conflict = check(snapshot, current).email;
-      if (conflict) {
-        setInvites(current);
-        setProblems({ email: conflict });
-        focus.current = 'email';
         return;
       }
       const invite: Invite = {
@@ -299,7 +293,34 @@ export function Workbench() {
         note: snapshot.note.trim(),
         id: newId(),
       };
-      store([...current, invite]);
+      // Read, check and write as one step that no other tab can split:
+      // another tab may have saved meanwhile.
+      const result = await exclusive(INVITES_KEY, () => {
+        const current = stored();
+        const conflict = check(snapshot, current).email;
+        if (conflict) return { current, conflict };
+        const next = [...current, invite];
+        return write(next) ? { current: next } : { current, failed: true };
+      });
+      setSaving(false);
+      setInvites(result.current);
+      if (result.conflict) {
+        // The error belongs on the field only while it still holds that address.
+        const sameAddress = latestDraft.current.email.trim().toLowerCase() === snapshot.email.trim().toLowerCase();
+        if (sameAddress) {
+          setProblems({ email: result.conflict });
+          focus.current = 'email';
+        } else {
+          setStatus({ kind: 'conflict', email: invite.email });
+          focus.current = 'status';
+        }
+        return;
+      }
+      if (result.failed) {
+        setStatus({ kind: 'failed', why: 'storage' });
+        focus.current = 'status';
+        return;
+      }
       // Typing during the save is kept: the form clears only if it still shows what was saved.
       setDraft((now) => (sameDraft(now, snapshot) ? emptyDraft : now));
       setStatus({ kind: 'saved', invite });
@@ -314,9 +335,14 @@ export function Workbench() {
     focus.current = 'name';
   };
 
-  const removeInvite = (invite: Invite) => {
-    store(stored().filter((other) => other.id !== invite.id));
-    setStatus({ kind: 'removed', name: invite.name });
+  const removeInvite = async (invite: Invite) => {
+    const result = await exclusive(INVITES_KEY, () => {
+      const current = stored();
+      const next = current.filter((other) => other.id !== invite.id);
+      return write(next) ? { current: next } : { current, failed: true };
+    });
+    setInvites(result.current);
+    setStatus(result.failed ? { kind: 'failed', why: 'storage' } : { kind: 'removed', name: invite.name });
     focus.current = 'status';
   };
 
@@ -627,8 +653,19 @@ function StatusAlert({
     case 'failed':
       return (
         <Alert tone="danger" {...shared}>
-          <Alert.Title>Could not save the invite</Alert.Title>
-          <p>The save failed, because “Fail the next save” is on. Your input is kept: turn it off and press Invite again.</p>
+          <Alert.Title>{status.why === 'storage' ? 'Could not store the change' : 'Could not save the invite'}</Alert.Title>
+          <p>
+            {status.why === 'storage'
+              ? 'This browser refused to store it: its storage may be full or blocked. Nothing changed, and your input is kept.'
+              : 'The save failed, because “Fail the next save” is on. Your input is kept: turn it off and press Invite again.'}
+          </p>
+        </Alert>
+      );
+    case 'conflict':
+      return (
+        <Alert tone="warning" {...shared}>
+          <Alert.Title>Not saved</Alert.Title>
+          <p>{status.email} was invited from another tab while this one was saving. Your form is as you left it.</p>
         </Alert>
       );
     case 'removed':

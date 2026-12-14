@@ -86,7 +86,7 @@ export function classesSource(look: FormLook) {
     `import { ${imports.join(', ')} } from 'hacker-ui';`,
     ``,
     `// The invite form with HackerUI's class strings. Nothing here sends anything:`,
-    `// handle the submit yourself.`,
+    `// it checks the form, then hands you the values.`,
     `const host = document.querySelector('#invite');`,
     `host.innerHTML = \``,
     `  <form novalidate${formClass} style="${formStyleText}">`,
@@ -111,21 +111,61 @@ export function classesSource(look: FormLook) {
     `  </form>`,
     `\`;`,
     ``,
-    `host.querySelector('form').addEventListener('submit', (event) => {`,
-    `  event.preventDefault();`,
-    `  const invite = Object.fromEntries(new FormData(event.currentTarget));`,
-    `  console.log('Save this invite:', invite);`,
-    `});`,
+    ...classesScript,
   ].join('\n');
 }
+
+// The template's behavior: the browser's own checks (required, type="email"),
+// shown in HackerUI's error part and wired by id, cleared as each is fixed.
+const classesScript = [
+  "const form = host.querySelector('form');",
+  'const controls = () => [...form.elements].filter((control) => control.willValidate && control.id);',
+  '',
+  '// A control loses its error, its invalid state and the description that pointed at it.',
+  'function clear(control) {',
+  '  const id = `${control.id}-error`;',
+  '  form.querySelector(`#${id}`)?.remove();',
+  "  control.removeAttribute('aria-invalid');",
+  "  control.removeAttribute('aria-errormessage');",
+  "  const described = (control.getAttribute('aria-describedby') ?? '').split(' ').filter((part) => part && part !== id);",
+  "  control.setAttribute('aria-describedby', described.join(' '));",
+  '}',
+  '',
+  '// Shows the browser\'s message for an invalid control; true when it is valid.',
+  'function report(control) {',
+  '  clear(control);',
+  '  if (control.checkValidity()) return true;',
+  '  const id = `${control.id}-error`;',
+  "  const error = Object.assign(document.createElement('p'), { id, className: field().error });",
+  '  error.textContent = control.validationMessage;',
+  '  control.parentElement.append(error);',
+  "  control.setAttribute('aria-invalid', 'true');",
+  "  control.setAttribute('aria-errormessage', id);",
+  "  control.setAttribute('aria-describedby', `${control.getAttribute('aria-describedby') ?? ''} ${id}`.trim());",
+  '  return false;',
+  '}',
+  '',
+  "form.addEventListener('input', (event) => {",
+  "  if (event.target.hasAttribute('aria-invalid')) report(event.target);",
+  '});',
+  "form.addEventListener('reset', () => controls().forEach(clear));",
+  "form.addEventListener('submit', (event) => {",
+  '  event.preventDefault();',
+  '  const invalid = controls().filter((control) => !report(control));',
+  '  if (invalid.length) return invalid[0].focus();',
+  '  const invite = Object.fromEntries(new FormData(form));',
+  "  console.log('Save this invite:', invite);",
+  '});',
+];
 
 /** The React components, with the same imports the site uses. */
 export function reactSource(look: FormLook) {
   const { size, emphasis, role, notify, problems, tint } = look;
   const sized = props([['size', size, 'md']]);
-  const error = (key: 'name' | 'email' | 'note') => (problems[key] ? ` error="${escape(problems[key]!)}"` : '');
   const fieldOpen = (key: 'name' | 'email' | 'note') =>
-    `      <Field label="${copy[key].label}" hint="${copy[key].hint}"${error(key)}>`;
+    `      <Field label="${copy[key].label}" hint="${copy[key].hint}" error={errors.${key}}>`;
+  const shown = (['name', 'email', 'note'] as const).filter((key) => problems[key]);
+  const initial = shown.length ? `{ ${shown.map((key) => `${key}: '${escape(problems[key]!).replace(/'/g, '&#39;')}'`).join(', ')} }` : '{}';
   const onForm = layers(look);
   const style = tint
     ? `{ '--tint': '${escape(tint)}', display: 'grid', gap: 20 } as CSSProperties`
@@ -134,10 +174,17 @@ export function reactSource(look: FormLook) {
   return [
     `import { ${['field', ...onForm].sort().join(', ')} } from 'hacker-ui';`,
     `import { Button, Field, Segmented, Switch, TextArea, TextInput } from 'hacker-ui/react';`,
-    ...(tint ? [`import type { CSSProperties } from 'react';`] : []),
+    `import { useState${tint ? ', type CSSProperties' : ''} } from 'react';`,
     ``,
-    `/** The invite form. Nothing here sends anything: onInvite gets the form's values. */`,
+    `type Control = HTMLInputElement | HTMLTextAreaElement;`,
+    ``,
+    `/** The controls the browser checks: required, type="email". */`,
+    `const checked = (form: HTMLFormElement) =>`,
+    `  [...form.elements].filter((element): element is Control => 'willValidate' in element && (element as Control).willValidate && !!(element as Control).id);`,
+    ``,
+    `/** The invite form. Nothing here sends anything: onInvite gets the values once they pass. */`,
     `export function InviteForm({ onInvite }: { onInvite: (invite: FormData) => void }) {`,
+    `  const [errors, setErrors] = useState<Record<string, string>>(${initial});`,
     `  return (`,
     `    <form`,
     `      noValidate`,
@@ -145,8 +192,20 @@ export function reactSource(look: FormLook) {
     `      style={${style}}`,
     `      onSubmit={(event) => {`,
     `        event.preventDefault();`,
-    `        onInvite(new FormData(event.currentTarget));`,
+    `        const form = event.currentTarget;`,
+    `        const invalid = checked(form).filter((control) => !control.checkValidity());`,
+    `        setErrors(Object.fromEntries(invalid.map((control) => [control.name, control.validationMessage])));`,
+    `        // Focus after the render that attaches the error.`,
+    `        if (invalid.length) requestAnimationFrame(() => invalid[0].focus());`,
+    `        else onInvite(new FormData(form));`,
     `      }}`,
+    `      onInput={(event) => {`,
+    `        const control = event.target as Control;`,
+    `        if (!(control.name in errors)) return;`,
+    `        const { [control.name]: _fixed, ...rest } = errors;`,
+    `        setErrors(control.checkValidity() ? rest : { ...rest, [control.name]: control.validationMessage });`,
+    `      }}`,
+    `      onReset={() => setErrors({})}`,
     `    >`,
     fieldOpen('name'),
     `        <TextInput name="name" required autoComplete="off"${sized} />`,

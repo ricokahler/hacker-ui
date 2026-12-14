@@ -126,21 +126,23 @@ export function App() {
     if (!id) return;
     let cancelled = false;
     const settle = () => {
-      if (cancelled) return;
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+      if (!cancelled) requestAnimationFrame(() => !cancelled && document.getElementById(id)?.scrollIntoView());
     };
     settle();
     document.fonts?.ready.then(settle, settle);
-    // Scrolling by hand first means the person has moved on.
+    // Once the person goes anywhere themselves (scrolls, types, follows an
+    // in-page link, moves through history), the pending jump is dropped.
     const stop = () => (cancelled = true);
-    addEventListener('wheel', stop, { once: true, passive: true });
-    addEventListener('touchmove', stop, { once: true, passive: true });
-    addEventListener('keydown', stop, { once: true });
+    const link = (event: Event) => {
+      if ((event.target as Element | null)?.closest?.('a[href^="#"]')) stop();
+    };
+    const events = ['wheel', 'touchmove', 'keydown', 'hashchange', 'popstate'] as const;
+    for (const name of events) addEventListener(name, stop, { passive: true });
+    document.addEventListener('click', link, true);
     return () => {
       cancelled = true;
-      removeEventListener('wheel', stop);
-      removeEventListener('touchmove', stop);
-      removeEventListener('keydown', stop);
+      for (const name of events) removeEventListener(name, stop);
+      document.removeEventListener('click', link, true);
     };
   }, []);
 
