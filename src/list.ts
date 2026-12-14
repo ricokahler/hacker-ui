@@ -1,5 +1,4 @@
-import { css } from 'flair';
-import { slotRecipe } from './recipe.js';
+import { css, slotRecipe } from 'flair';
 import { t } from './theme.js';
 
 const root = css`

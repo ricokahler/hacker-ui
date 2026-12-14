@@ -5,11 +5,12 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { Recipe } from 'flair';
 import * as ui from '../dist/index.js';
 import * as react from '../dist/react/index.js';
 
-const notComponents = new Set(['t', 'tint', 'dark', 'light', 'recipe', 'slotRecipe']);
-const components = Object.entries(ui).filter(([name]) => !notComponents.has(name)) as [string, ui.Recipe<{}>][];
+const notComponents = new Set(['t', 'tint', 'dark', 'light']);
+const components = Object.entries(ui).filter(([name]) => !notComponents.has(name)) as [string, Recipe<{}>][];
 
 describe('the vocabulary', () => {
   test('every component is a recipe or a slot recipe that lists its options', () => {
@@ -51,6 +52,8 @@ describe('the vocabulary', () => {
   });
 });
 
+const Field = react.Field as (props: Partial<react.FieldProps> & Record<string, unknown>) => ReturnType<typeof h>;
+
 const render = (element: ReturnType<typeof h>) => {
   const html = renderToStaticMarkup(element);
   // A tiny attribute reader is enough for the markup these components make.
@@ -64,7 +67,7 @@ const render = (element: ReturnType<typeof h>) => {
 
 describe('React wires what plain markup writes by hand', () => {
   test('Field labels its control and describes it with the hint', () => {
-    const { attrs, html } = render(h(react.Field, { label: 'Email', hint: 'Work address' }, h(react.TextInput, { type: 'email' })));
+    const { attrs, html } = render(h(Field, { label: 'Email', hint: 'Work address' }, h(react.TextInput, { type: 'email' })));
     const input = attrs('input');
     assert.equal(attrs('label').for, input.id);
     const hint = html.match(/<p id="([^"]+)"[^>]*>Work address/)!;
@@ -75,7 +78,7 @@ describe('React wires what plain markup writes by hand', () => {
 
   test('an error makes the control invalid and joins its description', () => {
     const { attrs } = render(
-      h(react.Field, { label: 'Email', hint: 'Work address', error: 'Enter an email' }, h(react.TextInput, { 'aria-describedby': 'mine' })),
+      h(Field, { label: 'Email', hint: 'Work address', error: 'Enter an email' }, h(react.TextInput, { 'aria-describedby': 'mine' })),
     );
     const input = attrs('input');
     assert.equal(input['aria-invalid'], 'true');
@@ -87,14 +90,14 @@ describe('React wires what plain markup writes by hand', () => {
   });
 
   test("a control's own id is kept and the label follows it", () => {
-    const { attrs } = render(h(react.Field, { label: 'Email' }, h(react.TextInput, { id: 'email' })));
+    const { attrs } = render(h(Field, { label: 'Email' }, h(react.TextInput, { id: 'email' })));
     assert.equal(attrs('input').id, 'email');
     assert.equal(attrs('label').for, 'email');
   });
 
   test('Select, TextArea and Switch take the field wiring too', () => {
     for (const control of [react.Select, react.TextArea, react.Switch] as const) {
-      const { html } = render(h(react.Field, { label: 'L', error: 'E' }, h(control as any, {})));
+      const { html } = render(h(Field, { label: 'L', error: 'E' }, h(control as any, {})));
       assert.match(html, /aria-invalid="true"/);
       assert.match(html, /aria-errormessage="[^"]+-error"/);
     }

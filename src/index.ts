@@ -1,5 +1,5 @@
 export { t, tint, dark, light } from './theme.js';
-export { recipe, slotRecipe, type Recipe, type SlotRecipe, type VariantKeys, type VariantProps } from './recipe.js';
+export type { Recipe, SlotRecipe, VariantKeys, VariantProps } from 'flair';
 export { alert } from './alert.js';
 export { anchor } from './anchor.js';
 export { button, type ButtonOptions } from './button.js';

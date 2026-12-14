@@ -1,7 +1,6 @@
-import { css } from 'flair';
+import { css, recipe } from 'flair';
 import { choice } from './choice.js';
 import { target } from './target.js';
-import { recipe } from './recipe.js';
 import { t } from './theme.js';
 
 const box = css`

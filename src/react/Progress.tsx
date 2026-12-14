@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { progress } from '../progress.js';
-import type { VariantProps } from '../recipe.js';
+import type { VariantProps } from 'flair';
 import { withClass, type Tinted } from './withClass.js';
 
 /** A `<progress>`. Leave `value` out while the amount is unknown. Label it with `aria-label` or a `<label>`. */

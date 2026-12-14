@@ -1,6 +1,5 @@
-import { css } from 'flair';
+import { css, recipe, type VariantProps } from 'flair';
 import { target } from './target.js';
-import { recipe, type VariantProps } from './recipe.js';
 import { t } from './theme.js';
 
 const base = css`

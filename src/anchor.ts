@@ -1,5 +1,4 @@
-import { css } from 'flair';
-import { recipe } from './recipe.js';
+import { css, recipe } from 'flair';
 import { t } from './theme.js';
 
 const base = css`

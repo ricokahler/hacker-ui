@@ -1,6 +1,5 @@
-import { css } from 'flair';
+import { css, slotRecipe } from 'flair';
 import { target } from './target.js';
-import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const remove = css`

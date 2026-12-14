@@ -1,5 +1,4 @@
-import { css } from 'flair';
-import { slotRecipe } from './recipe.js';
+import { css, slotRecipe } from 'flair';
 import { t } from './theme.js';
 
 // A thick rule in the tone's color carries the tone; the text stays the

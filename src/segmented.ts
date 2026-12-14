@@ -1,5 +1,4 @@
-import { css } from 'flair';
-import { slotRecipe } from './recipe.js';
+import { css, slotRecipe } from 'flair';
 import { t } from './theme.js';
 
 // A radio group drawn as one row of buttons. The radios stay real: arrow

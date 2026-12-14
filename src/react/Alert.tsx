@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { alert } from '../alert.js';
-import type { VariantProps } from '../recipe.js';
+import type { VariantProps } from 'flair';
 import { withClass, type Tinted } from './withClass.js';
 
 /**

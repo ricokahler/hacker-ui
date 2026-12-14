@@ -1,6 +1,6 @@
 import { createContext, use, type ComponentProps } from 'react';
 import { navList } from '../navList.js';
-import type { VariantProps } from '../recipe.js';
+import type { VariantProps } from 'flair';
 import { withClass, type Tinted } from './withClass.js';
 
 type Orientation = VariantProps<typeof navList>;

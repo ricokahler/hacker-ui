@@ -5,7 +5,7 @@
 # which Netlify serves at /flair/.
 set -eu
 
-commit=e2ef7bde31e50cc90dde64890e4dd6fb5487ed18
+commit=e3cf477156f68bf3cdbea5376169f0b1e50699a5
 
 cd "$(dirname "$0")/.."
 [ -d .flair/.git ] || git clone --quiet https://github.com/ricokahler/flair .flair

@@ -1,6 +1,5 @@
-import { css } from 'flair';
+import { css, slotRecipe } from 'flair';
 import { modal } from './modal.js';
-import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const side = css`

@@ -1,6 +1,5 @@
-import { css } from 'flair';
+import { css, recipe, type VariantProps } from 'flair';
 import { input, inputSizes } from './input.js';
-import { recipe, type VariantProps } from './recipe.js';
 import { t } from './theme.js';
 
 // Two half squares make the caret, so it follows the text color.

@@ -1,5 +1,5 @@
 import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react';
-import type { VariantProps } from '../recipe.js';
+import type { VariantProps } from 'flair';
 import { segmented } from '../segmented.js';
 import { withClass, type Tinted } from './withClass.js';
 

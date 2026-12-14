@@ -1,5 +1,4 @@
-import { css } from 'flair';
-import { slotRecipe } from './recipe.js';
+import { css, slotRecipe } from 'flair';
 import { t } from './theme.js';
 
 // Only one menu is open at a time, so its button can take one shared anchor name.
