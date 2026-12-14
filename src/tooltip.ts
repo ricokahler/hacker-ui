@@ -1,4 +1,5 @@
 import { css } from 'flair';
+import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const root = css`
@@ -38,4 +39,7 @@ const tip = css`
  * the control and the `tip` (`role="tooltip"`); point the control's
  * `aria-describedby` at the tip. An icon button still needs its own `aria-label`.
  */
-export const tooltip = { root, tip };
+export const tooltip = slotRecipe({
+  slots: ['root', 'tip'],
+  base: { root, tip },
+});

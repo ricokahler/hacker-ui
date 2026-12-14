@@ -1,6 +1,7 @@
 import { css } from 'flair';
 import { choice } from './choice.js';
 import { target } from './target.js';
+import { recipe } from './recipe.js';
 import { t } from './theme.js';
 
 const box = css`
@@ -89,4 +90,4 @@ const box = css`
  * For `<input type="checkbox">`. With `role="switch"` it draws a switch.
  * Inside a `<label>` it lines up with the label's text.
  */
-export const checkbox = `${target} ${choice} ${box}`;
+export const checkbox = recipe({ base: `${target} ${choice} ${box}` });

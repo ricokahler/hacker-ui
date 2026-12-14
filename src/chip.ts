@@ -1,5 +1,6 @@
 import { css } from 'flair';
 import { target } from './target.js';
+import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const remove = css`
@@ -84,4 +85,7 @@ const root = css`
  * A small label. `root` works on `<span>`, and on `<button>` or `<a>` to make
  * it clickable. Put a `remove` button with an `aria-label` inside to make it removable.
  */
-export const chip = { root, remove: `${target} ${remove}` };
+export const chip = slotRecipe({
+  slots: ['root', 'remove'],
+  base: { root, remove: `${target} ${remove}` },
+});

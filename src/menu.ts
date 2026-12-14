@@ -1,4 +1,5 @@
 import { css } from 'flair';
+import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 // Only one menu is open at a time, so its button can take one shared anchor name.
@@ -111,4 +112,7 @@ const item = css`
  * (`<div popover>`); each `item` is a `<button>` or `<a>`. Tab moves through
  * the items, Escape or a click outside closes the menu.
  */
-export const menu = { root, list, item };
+export const menu = slotRecipe({
+  slots: ['root', 'list', 'item'],
+  base: { root, list, item },
+});

@@ -1,6 +1,7 @@
 import { css } from 'flair';
 import { choice } from './choice.js';
 import { target } from './target.js';
+import { recipe } from './recipe.js';
 import { t } from './theme.js';
 
 const dot = css`
@@ -54,4 +55,4 @@ const dot = css`
 `;
 
 /** For `<input type="radio">`. Inside a `<label>` it lines up with the label's text. */
-export const radio = `${target} ${choice} ${dot}`;
+export const radio = recipe({ base: `${target} ${choice} ${dot}` });

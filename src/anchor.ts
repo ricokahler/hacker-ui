@@ -1,8 +1,8 @@
 import { css } from 'flair';
+import { recipe } from './recipe.js';
 import { t } from './theme.js';
 
-/** A text link. */
-export const anchor = css`
+const base = css`
   border-radius: ${t.radius};
   color: ${t.color.accentText};
   text-decoration: underline;
@@ -19,3 +19,6 @@ export const anchor = css`
     background: ${t.color.accentSoft};
   }
 `;
+
+/** A text link. */
+export const anchor = recipe({ base });

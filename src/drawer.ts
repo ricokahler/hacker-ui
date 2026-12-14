@@ -1,5 +1,6 @@
 import { css } from 'flair';
 import { modal } from './modal.js';
+import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const side = css`
@@ -20,4 +21,8 @@ const side = css`
 `;
 
 /** A modal that slides in from the side. It has the modal's parts. */
-export const drawer = { ...modal, root: `${modal.root} ${side}` };
+const parts = modal();
+export const drawer = slotRecipe({
+  slots: modal.slots,
+  base: { ...parts, root: `${parts.root} ${side}` },
+});

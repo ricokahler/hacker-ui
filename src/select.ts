@@ -1,5 +1,6 @@
 import { css } from 'flair';
 import { input, inputSizes } from './input.js';
+import { recipe, type RecipeVariants } from './recipe.js';
 import { t } from './theme.js';
 
 // Two half squares make the caret, so it follows the text color.
@@ -17,7 +18,11 @@ const caret = css`
   cursor: pointer;
 `;
 
-export type SelectOptions = { size?: keyof typeof inputSizes };
-
 /** For `<select>`. */
-export const select = ({ size = 'md' }: SelectOptions = {}) => `${input} ${inputSizes[size]} ${caret}`;
+export const select = recipe({
+  base: `${input} ${caret}`,
+  variants: { size: inputSizes },
+  defaultVariants: { size: 'md' },
+});
+
+export type SelectOptions = RecipeVariants<typeof select>;

@@ -4,7 +4,7 @@ import { useDialog } from './useDialog.js';
 import { withClass } from './withClass.js';
 
 export function Drawer({ open, ref, ...props }: ModalProps) {
-  return <dialog ref={useDialog(open, ref)} {...withClass(drawer.root, props)} />;
+  return <dialog ref={useDialog(open, ref)} {...withClass(drawer().root, props)} />;
 }
 
 Drawer.Header = Modal.Header;

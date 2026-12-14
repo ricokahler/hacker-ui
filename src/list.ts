@@ -1,4 +1,5 @@
 import { css } from 'flair';
+import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const root = css`
@@ -75,4 +76,7 @@ const main = css`
  * to make it clickable. Its `main` part takes the free space; anything before
  * or after it is leading or trailing content.
  */
-export const list = { root, row, main };
+export const list = slotRecipe({
+  slots: ['root', 'row', 'main'],
+  base: { root, row, main },
+});

@@ -1,4 +1,5 @@
 import { css } from 'flair';
+import { slotRecipe } from './recipe.js';
 import { t } from './theme.js';
 
 const root = css`
@@ -84,4 +85,7 @@ const footer = css`
  * For `<dialog>`: open it with `showModal()` or `command="show-modal"`, close
  * it with Escape, `close()` or `command="close"`.
  */
-export const modal = { root, header, body, footer };
+export const modal = slotRecipe({
+  slots: ['root', 'header', 'body', 'footer'],
+  base: { root, header, body, footer },
+});

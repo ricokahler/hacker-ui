@@ -1,5 +1,6 @@
 import { css } from 'flair';
 import { target } from './target.js';
+import { recipe, type RecipeVariants } from './recipe.js';
 import { t } from './theme.js';
 
 const base = css`
@@ -36,7 +37,7 @@ const base = css`
   }
 `;
 
-const variants = {
+const variant = {
   filled: css`
     border-color: ${t.color.accent};
     background: ${t.color.accent};
@@ -74,7 +75,7 @@ const variants = {
   `,
 };
 
-const sizes = {
+const size = {
   sm: css`
     height: ${t.control.sm};
     padding: 0 ${t.space[3]};
@@ -94,13 +95,11 @@ const icon = css`
   padding: 0;
 `;
 
-export type ButtonOptions = {
-  variant?: keyof typeof variants;
-  size?: keyof typeof sizes;
-  /** Square, for a button that holds only an icon. Give it an `aria-label`. */
-  icon?: boolean;
-};
+/** For `<button>` and `<a>`. `icon` makes it square, for a button that holds only an icon: give it an `aria-label`. */
+export const button = recipe({
+  base: `${base} ${target}`,
+  variants: { variant, size, icon: { true: icon, false: '' } },
+  defaultVariants: { variant: 'outlined', size: 'md', icon: false },
+});
 
-/** For `<button>` and `<a>`. */
-export const button = ({ variant = 'outlined', size = 'md', icon: square = false }: ButtonOptions = {}) =>
-  `${base} ${target} ${variants[variant]} ${sizes[size]}${square ? ` ${icon}` : ''}`;
+export type ButtonOptions = RecipeVariants<typeof button>;

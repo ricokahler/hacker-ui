@@ -1,4 +1,5 @@
 import { css } from 'flair';
+import { recipe, type RecipeVariants } from './recipe.js';
 import { t } from './theme.js';
 
 const base = css`
@@ -54,8 +55,11 @@ const striped = css`
   }
 `;
 
-export type TableOptions = { striped?: boolean };
-
 /** For a `<div>` around a native `<table>`: it styles the table and scrolls it sideways when it is too wide. */
-export const table = ({ striped: stripes = false }: TableOptions = {}) =>
-  stripes ? `${base} ${striped}` : base;
+export const table = recipe({
+  base,
+  variants: { striped: { true: striped, false: '' } },
+  defaultVariants: { striped: false },
+});
+
+export type TableOptions = RecipeVariants<typeof table>;
